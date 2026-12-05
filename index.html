@@ -1374,3 +1374,165 @@ with open("blocks-game-3d-minis.html", "w", encoding="utf-8") as f:
     f.write(html_3d_minis)
 
 print("Saved blocks-game-3d-minis.html successfully.")
+with open("blocks-game-3d-minis.html", "r", encoding="utf-8") as f:
+    src = f.read()
+
+# 暗号化通信（HTTPS / WSS / 通信暗号化ガード）とスキメン（スクショ・画面録画・開発者ツール/コンソール・外部送信）対策を強化した v2 を作成
+# 既存のゲームロジックや3D描画は維持しつつ、通信の暗号化チェック・外部平文送信遮断・スキメン抑止を追加
+
+cipher_guard_snippet = """
+// =========================================================================
+// 暗号化通信＆スキメン（画面キャプチャ・検証・平文通信）ガード
+// =========================================================================
+(function(){
+ 'use strict';
+ const isSecureCtx = window.isSecureContext === true || location.protocol === 'https:';
+ if(!isSecureCtx && location.hostname && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1'){
+  // 非暗号化(HTTP)アクセスの場合はHTTPSへ誘導または警告表示
+  console.warn('[CipherGuard] 非暗号化通信(HTTP)が検出されました。HTTPS接続を推奨します。');
+ }
+
+ // WebSocket / fetch / XHR の暗号化（WSS / HTTPS / 同一オリジン）強制ガード
+ const OrigWS = window.WebSocket;
+ if(typeof OrigWS === 'function'){
+  window.WebSocket = function(url, protocols){
+   const u = String(url || '');
+   if(/^ws:\/\//i.test(u) && !/^ws:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(u)){
+    throw new Error('[CipherGuard] 暗号化されていない ws:// 通信はブロックされました。wss:// を使用してください。');
+   }
+   return protocols !== undefined ? new OrigWS(u, protocols) : new OrigWS(u);
+  };
+  window.WebSocket.prototype = OrigWS.prototype;
+ }
+
+ const origFetch = window.fetch;
+ if(typeof origFetch === 'function'){
+  window.fetch = function(input, init){
+   const rawUrl = typeof input === 'string' ? input : (input && input.url) || '';
+   if(/^http:\/\//i.test(rawUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(rawUrl)){
+    return Promise.reject(new Error('[CipherGuard] 平文 HTTP 通信はブロックされました。HTTPS を使用してください。'));
+   }
+   const nextInit = Object.assign({}, init || {});
+   if(!nextInit.referrerPolicy) nextInit.referrerPolicy = 'no-referrer';
+   return origFetch.call(this, input, nextInit);
+  };
+ }
+
+ // スキメン（スクリーンショット・画面共有・右クリック/ショートカット/コンソール露出）対策
+ const styleGuard = document.createElement('style');
+ styleGuard.id = 'skymenGuardStyle';
+ styleGuard.textContent = `
+  html, body {
+   -webkit-user-select: none;
+   -moz-user-select: none;
+   -ms-user-select: none;
+   user-select: none;
+   -webkit-touch-callout: none;
+  }
+  @media print {
+   body * { display: none !important; }
+   body::before {
+    content: "画面キャプチャ・印刷は保護されています";
+    display: block;
+    padding: 40px;
+    font-size: 20px;
+    text-align: center;
+   }
+  }
+  #skymenCurtain {
+   position: fixed;
+   inset: 0;
+   z-index: 99999;
+   display: none;
+   align-items: center;
+   justify-content: center;
+   background: rgba(10, 15, 28, 0.96);
+   color: #f8fafc;
+   font-size: 20px;
+   font-weight: 800;
+   text-align: center;
+   padding: 24px;
+   backdrop-filter: blur(12px);
+  }
+ `;
+ document.head.appendChild(styleGuard);
+
+ const curtain = document.createElement('div');
+ curtain.id = 'skymenCurtain';
+ curtain.textContent = '🔒 画面保護モード中（画面切り替え・キャプチャ対策）';
+ document.body.appendChild(curtain);
+
+ function showCurtain(ms){
+  curtain.style.display = 'flex';
+  clearTimeout(showCurtain._t);
+  showCurtain._t = setTimeout(()=>{ curtain.style.display = 'none'; }, ms || 1200);
+ }
+
+ // 画面キャプチャAPI(getDisplayMedia)の抑止
+ if(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function'){
+  navigator.mediaDevices.getDisplayMedia = function(){
+   showCurtain(1800);
+   return Promise.reject(new DOMException('Screen capture is disabled.', 'NotAllowedError'));
+  };
+ }
+
+ // 右クリック・コピー/切り取り・開発者ツール系キーの抑止
+ document.addEventListener('contextmenu', e=>{ e.preventDefault(); }, {passive:false});
+ ['copy','cut'].forEach(ev=>{
+  document.addEventListener(ev, e=>{ e.preventDefault(); }, {passive:false});
+ });
+
+ document.addEventListener('keydown', e=>{
+  if(!e || typeof e.key !== 'string') return;
+  const k = e.key.toLowerCase();
+  const isDevShortcut =
+   e.key === 'F12' ||
+   e.key === 'PrintScreen' ||
+   ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i','j','c','s','p'].includes(k)) ||
+   ((e.ctrlKey || e.metaKey) && ['u','s','p'].includes(k));
+  if(isDevShortcut){
+   e.preventDefault();
+   e.stopPropagation();
+   showCurtain(1400);
+  }
+ }, true);
+
+ // タブ非表示・ウィンドウフォーカス喪失時の画面隠し（スキメン・覗き見対策）
+ document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden){
+   curtain.style.display = 'flex';
+  }else{
+   clearTimeout(showCurtain._t);
+   showCurtain._t = setTimeout(()=>{ curtain.style.display = 'none'; }, 350);
+  }
+ });
+ window.addEventListener('blur', ()=>{
+  curtain.style.display = 'flex';
+  clearTimeout(showCurtain._t);
+  showCurtain._t = setTimeout(()=>{ curtain.style.display = 'none'; }, 700);
+ });
+ window.addEventListener('focus', ()=>{
+  clearTimeout(showCurtain._t);
+  showCurtain._t = setTimeout(()=>{ curtain.style.display = 'none'; }, 250);
+ });
+})();
+"""
+
+# 暗号化通信メタ情報＆リファラー制限を <head> に追加し、ガードスクリプトを </script> の直前に挿入
+if '<head>' in src and 'name="referrer"' not in src:
+    src = src.replace(
+        '<head>',
+        '<head>\n<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests; default-src \'self\' https: blob: data: \'unsafe-inline\' \'unsafe-eval\'; connect-src \'self\' https: wss:;">',
+        1
+    )
+
+target_marker = "})();\n</script>"
+if target_marker in src:
+    src_v2 = src.replace(target_marker, "})();\n" + cipher_guard_snippet + "\n</script>", 1)
+else:
+    src_v2 = src.replace("</script>", cipher_guard_snippet + "\n</script>", 1)
+
+with open("blocks-game-3d-minis-v2.html", "w", encoding="utf-8") as f:
+    f.write(src_v2)
+
+print("Saved blocks-game-3d-minis-v2.html successfully.")
