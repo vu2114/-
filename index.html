@@ -1,948 +1,1376 @@
-<!DOCTYPE html>
+html_3d_minis = """<!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>歯医者さん経営シミュレーション 3D</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Three.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <style>
-        * { box-sizing: border-box; }
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background-color: #0f172a !important;
-            color: #f8fafc !important;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-        #canvas-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            display: block;
-            touch-action: none;
-            z-index: 1;
-            background-color: #0f172a;
-        }
-        /* Glassmorphism Styling */
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-        }
-        .btn-action {
-            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.35);
-        }
-        .btn-action:active {
-            transform: scale(0.95);
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gotblox</title>
+<style>
+:root{--bg:#bfe3ff;--hud:rgba(255,255,255,.88);--ink:#1b2430;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d2b45;--hud:rgba(20,26,38,.88);--ink:#eef3fb;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d2b45;--hud:rgba(20,26,38,.88);--ink:#eef3fb;color-scheme:dark}
+html,body{height:100%;margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;overflow:hidden}
+canvas{display:block}
+#hud{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top,0px));background:var(--hud);color:var(--ink);padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.18);backdrop-filter:blur(6px)}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:32px;font-weight:700;color:var(--ink);text-shadow:0 2px 12px var(--hud),0 0 24px rgba(255,215,0,.65);pointer-events:none;z-index:4}
+#pad{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:3}
+#pad div{pointer-events:auto;display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+#pad button{height:52px;border:0;border-radius:12px;background:var(--hud);color:var(--ink);font-size:20px;touch-action:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+body:not(.play) #hud,body:not(.play) #pad,body:not(.play) #back{display:none}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--hud);color:var(--ink);text-align:center;padding:24px;z-index:5}
+#home h1{margin:0;font-size:clamp(32px,8vw,64px);letter-spacing:.04em}
+#home p{margin:0;font-size:15px;line-height:1.7;opacity:.85}
+#go{font-size:22px;font-weight:700;padding:14px 48px;border:0;border-radius:14px;background:#4caf50;color:#fff;cursor:pointer;box-shadow:0 6px 0 #2e7d32}
+#go:active{transform:translateY(4px);box-shadow:0 2px 0 #2e7d32}
+:root{--hb:#fde6e2;--hs:#f6bdb7;--hc:#fff;--hi:#2b1f1e;--hm:#7a6866}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hb:#2a1d22;--hs:#3b2630;--hc:#3a2a31;--hi:#f6ecee;--hm:#b9a5aa}}
+:root[data-theme="dark"]{--hb:#2a1d22;--hs:#3b2630;--hc:#3a2a31;--hi:#f6ecee;--hm:#b9a5aa}
+#home{flex-direction:row;align-items:stretch;justify-content:flex-start;gap:0;padding:0;text-align:left;background:linear-gradient(160deg,var(--hb),var(--hs) 160%);color:var(--hi);overflow:hidden}
+#side{width:60px;flex:none;background:var(--hs);display:flex;flex-direction:column;align-items:center;gap:18px;padding:calc(18px + env(safe-area-inset-top,0px)) 0 12px;box-shadow:2px 0 12px rgba(0,0,0,.08)}
+#side div{font-size:10px;text-align:center;opacity:.75;transition:transform .15s,opacity .15s;cursor:pointer}#side div b{display:block;font-size:22px;font-weight:400}#side .on{opacity:1;transform:scale(1.06)}
+#main{flex:1;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 40px;min-width:0}
+#top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+#logo{font-weight:900;font-size:22px;letter-spacing:.08em;text-shadow:0 2px 8px rgba(0,0,0,.08)}
+#srch{flex:1;max-width:420px;margin:0 auto;background:var(--hc);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--hm);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+#who{font-size:14px;font-weight:700;white-space:nowrap}
+.tab{display:inline-block;font-size:14px;padding:8px 4px;border-bottom:2px solid var(--hi);margin-bottom:14px;font-weight:700}
+.fr{display:flex;gap:16px;overflow-x:auto;padding-bottom:8px}
+.fr>div{flex:none;width:72px;text-align:center;font-size:11px;color:var(--hm)}
+.fr b{display:block;color:var(--hi);font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{position:relative;width:64px;height:64px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:30px;background:var(--hc);box-shadow:0 4px 10px rgba(0,0,0,.1)}
+.av.on:after{content:"";position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#2ecc71;border:2px solid var(--hb);box-shadow:0 0 8px rgba(46,204,113,.7)}
+h2.sec{font-size:18px;margin:20px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.card{cursor:pointer;transition:transform .16s ease,filter .16s ease}
+.card:hover{transform:translateY(-4px);filter:brightness(1.03)}
+.th{aspect-ratio:16/10;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative;overflow:hidden;box-shadow:0 8px 18px rgba(0,0,0,.14)}
+.th:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 20%,rgba(255,255,255,.35),transparent 60%);pointer-events:none}
+.card b{display:block;font-size:13px;margin:6px 0 2px}
+.card span{font-size:12px;color:var(--hm)}
+.card.play .th:after,.card.play2 .th:after,.card.play3 .th:after,.card.play4 .th:after,.card.play5 .th:after,.card.play6 .th:after{content:"▶ プレイ";position:absolute;left:0;right:0;bottom:0;background:linear-gradient(90deg,#2f6bff,#4ea8ff);color:#fff;font-size:14px;font-weight:700;text-align:center;padding:6px;letter-spacing:.04em}
+.row2{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
+.mini{flex:none;width:110px;aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 6px 14px rgba(0,0,0,.12);cursor:pointer;transition:transform .15s}
+.mini:hover{transform:translateY(-3px)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+#back{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:3;border:0;border-radius:10px;padding:8px 12px;background:var(--hud);color:var(--ink);font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+#srch{border:0;outline:0;color:var(--hi)}
+#mini2{position:fixed;inset:0;display:none;flex-direction:column;background:linear-gradient(#aed581,#8d6e63);z-index:6}
+#mbar{position:relative;z-index:2;display:flex;gap:16px;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;background:var(--hb);color:var(--hi);font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#mbar button,#mres button{border:0;border-radius:10px;padding:8px 14px;background:var(--hc);color:var(--hi);font-size:14px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.14)}
+#mfield{flex:1;position:relative;overflow:hidden;touch-action:manipulation}
+.pt{position:absolute;font-size:48px;line-height:1;cursor:pointer;user-select:none}
+#mres{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:28px;font-weight:700;text-align:center;background:var(--hb);color:var(--hi)}
+#rv{position:fixed;inset:0;display:none;z-index:7;background:#000;color:#fff;font-weight:700;user-select:none}
+#rvhud{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:18px;background:rgba(0,0,0,.62);padding:8px 18px;border-radius:12px;font-size:18px;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+#rvhpw{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:200px;height:14px;background:rgba(0,0,0,.55);border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+#rvhp{height:100%;width:100%;background:linear-gradient(90deg,#4caf50,#8bc34a);transition:width .12s}
+#rvx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;text-shadow:0 0 6px #000,0 0 14px rgba(255,255,255,.35);pointer-events:none}
+#rvmsg{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:30px;text-shadow:0 2px 10px #000,0 0 22px rgba(255,80,80,.65);opacity:0;transition:opacity .2s;pointer-events:none}
+#rvflash{position:absolute;inset:0;background:radial-gradient(circle,transparent 35%,rgba(255,0,0,.85) 100%);opacity:0;pointer-events:none;transition:opacity .1s}
+#rvres{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:32px;text-align:center;background:rgba(0,0,0,.68);backdrop-filter:blur(4px)}
+#rvres button,#rvback{border:0;border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer;background:#fff;color:#222;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+#rvback{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
+#rvhelp{position:absolute;left:0;right:0;bottom:calc(40px + env(safe-area-inset-bottom,0px));text-align:center;font-size:12px;opacity:.88;text-shadow:0 1px 4px #000;pointer-events:none}
+#rvw{position:absolute;left:16px;top:calc(12px + env(safe-area-inset-top,0px));font-size:16px;text-shadow:0 2px 6px #000;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:10px}
+#rvsnd{position:absolute;right:12px;top:calc(56px + env(safe-area-inset-top,0px));border:0;border-radius:10px;padding:6px 10px;font-size:16px;cursor:pointer;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+#rvset{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(0,0,0,.74);font-size:18px;text-align:center;z-index:2;backdrop-filter:blur(5px)}
+.ch{display:inline-block;margin:8px 4px 0;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.2);cursor:pointer;font-size:15px}
+.ch.on{background:#2f6bff;box-shadow:0 0 14px rgba(47,107,255,.7)}
+#rvgo{border:0;border-radius:10px;padding:10px 28px;font-size:18px;cursor:pointer;background:#4caf50;color:#fff;font-weight:700;box-shadow:0 4px 0 #2e7d32}
+#rvpad{display:none}
+@media (pointer:coarse){#rvpad{display:block}#rvhelp{display:none}}
+#rvjoy{position:absolute;left:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.22);touch-action:none}
+#rvknob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.6);pointer-events:none}
+#rvfire{position:absolute;right:24px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;border:0;background:rgba(229,57,53,.82);color:#fff;font-size:16px;font-weight:700;touch-action:none;box-shadow:0 6px 18px rgba(229,57,53,.45)}
+#rvsw{position:absolute;right:120px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;border:0;background:rgba(255,255,255,.38);color:#fff;font-size:13px;touch-action:none}
+#rv:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.44))}
+
+/* 追加3Dミニゲーム共通＆専用スタイル */
+.exgame{position:fixed;inset:0;display:none;flex-direction:column;z-index:6;user-select:none;color:#fff}
+.exbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;background:rgba(15,23,42,.82);backdrop-filter:blur(6px);font-size:16px;font-weight:700;z-index:2;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.exbar button,.exres button{border:0;border-radius:10px;padding:8px 14px;background:#fff;color:#1b2430;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.exstage{flex:1;position:relative;overflow:hidden;touch-action:none}
+.exres{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:28px;font-weight:800;text-align:center;background:rgba(10,16,32,.78);backdrop-filter:blur(5px);z-index:3}
+#eggGame{background:linear-gradient(180deg,#5ec8ff 0%,#b8f2ff 68%,#7cd96a 68%,#4aa83b 100%)}
+#egg3dView{position:absolute;inset:0;width:100%;height:100%}
+#tapGame{background:radial-gradient(circle at top,#283593,#0f172a)}
+#tap3dView{position:absolute;inset:0;width:100%;height:100%}
+#metGame{background:linear-gradient(180deg,#090d1e 0%,#1d2654 65%,#2b3a4a 100%)}
+#met3dView{position:absolute;inset:0;width:100%;height:100%}
+.fxSpark{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);animation:sparkPop .45s ease-out forwards}
+@keyframes sparkPop{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,-40px))) scale(0)}}
+</style>
 </head>
-<body class="bg-slate-900 text-slate-100" oncontextmenu="return false;">
-
-    <!-- 3D Scene Canvas -->
-    <div id="canvas-container"></div>
-
-    <!-- Top Status Bar (Money, Reputation, Auto-Save status) -->
-    <div class="fixed top-3 left-3 right-3 flex justify-between items-center z-20 pointer-events-none">
-        <div class="flex items-center gap-2">
-            <div class="glass-panel px-4 py-2 rounded-2xl flex items-center gap-2 pointer-events-auto">
-                <i class="fa-solid fa-coins text-amber-400 text-lg"></i>
-                <div>
-                    <div class="text-[10px] text-slate-400 font-bold uppercase">資金</div>
-                    <div id="ui-money" class="text-base font-extrabold text-amber-300">¥100,000</div>
-                </div>
-            </div>
-            <div class="glass-panel px-4 py-2 rounded-2xl flex items-center gap-2 pointer-events-auto">
-                <i class="fa-solid fa-star text-yellow-400 text-lg"></i>
-                <div>
-                    <div class="text-[10px] text-slate-400 font-bold uppercase">クリニック評判</div>
-                    <div id="ui-reputation" class="text-base font-extrabold text-yellow-300">4.5</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Top Right: Server Code & Connection UI -->
-        <div class="flex items-center gap-2 pointer-events-auto">
-            <div class="glass-panel px-3 py-2 rounded-2xl flex flex-col items-end gap-1">
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] text-slate-400 font-bold">サーバーコード:</span>
-                    <span id="server-code-display" onclick="copyServerCode()" class="text-xs font-mono font-bold text-cyan-300 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700 cursor-pointer hover:bg-slate-700 transition" title="クリックしてコピー">---</span>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <input type="text" id="server-code-input" placeholder="コードを入力" class="bg-slate-800/90 border border-slate-700 text-white text-[11px] px-2 py-1 rounded-xl w-28 focus:outline-none focus:border-cyan-400 font-mono">
-                    <button onclick="connectToServer()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] px-3 py-1 rounded-xl transition">
-                        サーバーへ接続
-                    </button>
-                </div>
-            </div>
-            <div class="glass-panel px-3.5 py-2 rounded-2xl flex items-center gap-2 bg-slate-900/95 border border-emerald-500/30">
-                <button onclick="saveGameState(true)" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-1 px-3 rounded-xl transition flex items-center gap-1 shadow-md">
-                    <i class="fa-solid fa-floppy-disk"></i>手動保存
-                </button>
-                <div class="flex items-center gap-1 pl-1 border-l border-slate-700">
-                    <div id="autosave-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
-                    <span id="save-indicator" class="text-[10px] text-emerald-400 font-extrabold tracking-wide">自動保存中 (常時ON)</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Keyboard & Touch Controls Hint Overlay (Top Left, no overlap) -->
-    <div class="fixed top-16 left-3 z-20 glass-panel px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-300 flex items-center gap-2 pointer-events-none">
-        <i class="fa-solid fa-gamepad text-cyan-400 text-sm"></i>
-        <span>[WASD / 矢印キー] 移動 | [Shift] Shift Lock (<span id="shift-lock-status" class="text-rose-400">OFF</span>)</span>
-    </div>
-
-    <!-- Middle-Left: Chair Switcher Toolbar -->
-    <div class="fixed left-3 top-32 z-20 flex flex-col gap-2 pointer-events-auto">
-        <div class="text-[11px] font-bold text-slate-300 px-2 glass-panel py-1 rounded-lg text-center">
-            <i class="fa-solid fa-chair mr-1 text-cyan-400"></i>診察台
-        </div>
-        <div id="chair-selector-list" class="flex flex-col gap-2">
-            <!-- Rendered dynamically -->
-        </div>
-        <button onclick="buyNewChair()" id="btn-buy-chair" class="glass-panel hover:bg-emerald-600/40 text-emerald-300 text-xs font-bold p-2.5 rounded-2xl border border-emerald-500/30 flex flex-col items-center gap-1 transition btn-action">
-            <i class="fa-solid fa-plus-circle text-lg"></i>
-            <span>チェアー増設</span>
-            <span id="ui-chair-cost" class="text-[9px] text-slate-300">¥50,000</span>
-        </button>
-    </div>
-
-    <!-- Bottom Left: Staff Hiring Toolbar -->
-    <div class="fixed bottom-3 left-3 z-20 flex gap-2 pointer-events-auto">
-        <button id="btn-hire-doctor" onclick="hireStaff('doctor')" class="glass-panel hover:bg-slate-800 text-emerald-300 text-xs font-bold p-3 rounded-2xl flex items-center gap-2 border border-emerald-500/30 transition btn-action">
-            <i class="fa-solid fa-user-doctor text-lg"></i>
-            <div class="text-left">
-                <div id="ui-hire-btn-text">治療アシスタント雇用</div>
-                <div class="text-[10px] text-slate-400" id="ui-hire-subtext">¥40,000 (現在: <span id="ui-doctor-staff-count">0</span>名)</div>
-            </div>
-        </button>
-    </div>
-
-    <!-- Bottom Right: Compact Patient Treatment Panel -->
-    <div class="fixed bottom-3 right-3 z-20 w-72 glass-panel p-3.5 rounded-3xl shadow-2xl border border-slate-700/60 pointer-events-auto">
-        <div class="flex items-center justify-between pb-2 border-b border-slate-700/50 mb-2">
-            <div class="flex items-center gap-2">
-                <span id="patient-icon" class="text-2xl">👤</span>
-                <div>
-                    <h3 id="patient-name" class="text-sm font-bold text-white">佐藤 健一 様</h3>
-                    <p id="patient-symptom" class="text-[11px] text-amber-400 font-medium">虫歯治療・定期検診</p>
-                </div>
-            </div>
-            <span id="chair-badge" class="bg-cyan-500/20 text-cyan-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-cyan-500/30">台 #1</span>
-        </div>
-
-        <!-- Treatment Progress Bar -->
-        <div id="treatment-progress-container" class="mb-3 hidden">
-            <div class="flex justify-between text-[11px] font-bold mb-1">
-                <span class="text-emerald-400"><i class="fa-solid fa-gear fa-spin mr-1"></i>治療進行中...</span>
-                <span id="treatment-progress-text" class="text-white">0%</span>
-            </div>
-            <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden p-0.5 border border-slate-700">
-                <div id="treatment-progress-bar" class="bg-gradient-to-r from-emerald-500 to-cyan-400 h-full rounded-full transition-all duration-100" style="width: 0%"></div>
-            </div>
-        </div>
-
-        <!-- Distance Alert or Action Button -->
-        <div id="distance-alert" class="text-center py-2 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-300 text-xs font-bold">
-            <i class="fa-solid fa-person-walking mr-1"></i>診察台の近くへ移動してください
-        </div>
-
-        <button id="btn-treat-action" onclick="window.performSingleTreatment()" class="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs rounded-2xl transition btn-action flex items-center justify-center gap-2 hidden">
-            <i class="fa-solid fa-tooth text-sm"></i>
-            <span>診察・治療を実行 (E)</span>
-        </button>
-    </div>
-
-    <!-- Modal Dialog -->
-    <div id="game-modal" class="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
-        <div class="glass-panel max-w-sm w-full p-5 rounded-3xl border border-slate-700 shadow-2xl text-center space-y-4">
-            <h2 id="modal-title" class="text-lg font-black text-white"></h2>
-            <div id="modal-body" class="text-xs text-slate-300"></div>
-            <button onclick="closeModal()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-2xl transition">
-                次へ進む
-            </button>
-        </div>
-    </div>
-
-    <script>
-        // --- Global Error Handlers & Helper Setup ---
-        window.performSingleTreatment = function() {
-            if (typeof startSingleTreatment === 'function') {
-                startSingleTreatment();
-            }
-        };
-
-        // Shift Lock State
-        let isShiftLocked = false;
-
-        function toggleShiftLock() {
-            isShiftLocked = !isShiftLocked;
-            const statusEl = document.getElementById('shift-lock-status');
-            if (statusEl) {
-                if (isShiftLocked) {
-                    statusEl.innerText = 'ON';
-                    statusEl.className = 'text-emerald-400 font-extrabold animate-pulse';
-                } else {
-                    statusEl.innerText = 'OFF';
-                    statusEl.className = 'text-rose-400';
-                }
-            }
-        }
-
-        function openModal(title, content) {
-            document.getElementById('modal-title').innerHTML = title;
-            document.getElementById('modal-body').innerHTML = content;
-            document.getElementById('game-modal').classList.remove('hidden');
-        }
-
-        function closeModal() {
-            document.getElementById('game-modal').classList.add('hidden');
-        }
-
-        function copyServerCode() {
-            const code = document.getElementById('server-code-display').innerText;
-            if (code && code !== '---') {
-                const el = document.createElement('textarea');
-                el.value = code;
-                document.body.appendChild(el);
-                el.select();
-                document.execCommand('copy');
-                document.body.removeChild(el);
-                openModal("コピー完了", "サーバーコードをクリップボードにコピーしました！");
-            }
-        }
-
-        function connectToServer() {
-            const inputCode = document.getElementById('server-code-input').value.trim();
-            if (!inputCode) {
-                openModal("エラー", "接続するサーバーコードを入力してください。");
-                return;
-            }
-            openModal("接続成功", `サーバー (${inputCode}) に接続しました！フレンドと同じクリニック空間を共有します。`);
-        }
-
-        // --- Human Patient Templates & Data ---
-        const humanPatients = [
-            { name: "田中 さくら 様", type: "会社員 (30代)", icon: "👩", symptom: "虫歯治療・痛み相談", reward: 12000, feedback: "とても手際よく治療してくれて痛くなかったです！ありがとうございます。" },
-            { name: "佐藤 健一 様", type: "自営業 (40代)", icon: "👨", symptom: "定期検診・歯石除去", reward: 15000, feedback: "先生の説明がすごく分かりやすくて安心できました。" },
-            { name: "鈴木 結衣 様", type: "学生 (20代)", icon: "👩‍🎓", symptom: "ホワイトニング相談", reward: 18000, feedback: "歯がすごくキレイになって大満足です！また来ます。" },
-            { name: "高橋 蓮 様", type: "小学生 (10代)", icon: "👦", symptom: "フッ素塗布・予防歯科", reward: 10000, feedback: "優しく話しかけてくれて全然怖くなかったよ！" },
-            { name: "伊藤 はな 様", type: "主婦 (50代)", icon: "👩‍🦰", symptom: "歯ぐきケア・知覚過敏", reward: 14000, feedback: "落ち着いた雰囲気でリラックスして受診できました。" },
-            { name: "渡辺 誠 様", type: "シニア (70代)", icon: "👴", symptom: "入れ歯調整・検診", reward: 16000, feedback: "ぴったり噛み合うようになって食事が楽しくなりました。" }
-        ];
-
-        // --- Game State & Auto Save ---
-        let gameState = {
-            money: 100000,
-            reputation: 4.5,
-            purchasedChairsCount: 1,
-            receptionStaffCount: 1,
-            doctorStaffCount: 0,
-            activeChairId: 1
-        };
-
-        function loadGameState() {
-            try {
-                const saved = localStorage.getItem('dental_clinic_save_v3');
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    gameState = { ...gameState, ...parsed };
-                    if (gameState.receptionStaffCount < 1) gameState.receptionStaffCount = 1;
-                }
-            } catch(e) { console.error("Save load error", e); }
-        }
-
-        function saveGameState(showNotice = false) {
-            try {
-                localStorage.setItem('dental_clinic_save_v3', JSON.stringify(gameState));
-                
-                const indicator = document.getElementById('save-indicator');
-                const dot = document.getElementById('autosave-dot');
-                if (indicator) {
-                    if (showNotice) {
-                        indicator.innerText = "手動セーブ完了！";
-                        indicator.className = "text-[10px] text-cyan-300 font-extrabold tracking-wide";
-                        if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping";
-                        setTimeout(() => {
-                            indicator.innerText = "自動保存中 (常時ON)";
-                            indicator.className = "text-[10px] text-emerald-400 font-extrabold tracking-wide";
-                            if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
-                        }, 2500);
-                    }
-                }
-            } catch(e) {}
-        }
-
-        // --- Chairs Setup ---
-        const chairsData = [
-            { id: 1, name: "診察台 #1", xPos: -6, occupied: true, patient: { ...humanPatients[0] }, staffTreating: false },
-            { id: 2, name: "診察台 #2", xPos: -1, occupied: false, patient: null, staffTreating: false },
-            { id: 3, name: "診察台 #3", xPos: 4, occupied: false, patient: null, staffTreating: false },
-            { id: 4, name: "診察台 #4", xPos: 9, occupied: false, patient: null, staffTreating: false },
-            { id: 5, name: "診察台 #5", xPos: 14, occupied: false, patient: null, staffTreating: false }
-        ];
-
-        // --- Three.js Globals ---
-        let scene, camera, renderer;
-        let doctorMesh;
-        let doctorTargetPos = { x: 0, z: 2 };
-        let patientMeshes = {};
-        let staffMeshes = [];
-        let staffData = []; // Store staff movement & state info
-        let receptionStaffMesh = null;
-
-        // Camera Control Variables
-        let isDragging = false;
-        let previousMousePosition = { x: 0, y: 0 };
-        let cameraAngle = 0;
-        let cameraRadius = 16;
-        let cameraHeight = 11;
-
-        // Player Movement Controls
-        let keysPressed = {};
-        let isTreating = false;
-        let staffTreatingStates = {};
-
-        // Initialize Application on Window Load
-        window.onload = function() {
-            loadGameState();
-            init3DScene();
-            renderChairSelectors();
-            updateUI();
-            setupControls();
-
-            // Generate Random Room Code
-            const randomCode = 'DC-' + Math.floor(1000 + Math.random() * 9000);
-            const codeDisplay = document.getElementById('server-code-display');
-            if (codeDisplay) codeDisplay.innerText = randomCode;
-
-            // Auto Save Interval every 1s
-            setInterval(() => saveGameState(false), 1000);
-
-            // Animation Loop
-            animate();
-        };
-
-        // --- 3D Scene Initialization ---
-        function init3DScene() {
-            const container = document.getElementById('canvas-container');
-            if (!container) return;
-            
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0f172a);
-
-            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-            updateCameraPosition();
-
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.shadowMap.enabled = true;
-            container.appendChild(renderer.domElement);
-
-            // Lights
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-            scene.add(ambientLight);
-
-            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-            dirLight.position.set(10, 20, 15);
-            dirLight.castShadow = true;
-            scene.add(dirLight);
-
-            // Floor
-            const floorGeo = new THREE.PlaneGeometry(36, 20);
-            const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-            const floor = new THREE.Mesh(floorGeo, floorMat);
-            floor.rotation.x = -Math.PI / 2;
-            floor.receiveShadow = true;
-            scene.add(floor);
-
-            // Walls
-            const backWallGeo = new THREE.BoxGeometry(36, 6, 0.5);
-            const backWallMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
-            const backWall = new THREE.Mesh(backWallGeo, backWallMat);
-            backWall.position.set(0, 3, -10);
-            scene.add(backWall);
-
-            // Entrance Door
-            createDoor(-14, 0x10b981);
-
-            // Reception Desk
-            createReceptionDesk();
-
-            // Create Dental Chairs & Patients
-            chairsData.forEach((chair, index) => {
-                if (index < gameState.purchasedChairsCount) {
-                    if (!chair.patient && humanPatients[index]) {
-                        chair.patient = { ...humanPatients[index] };
-                        chair.occupied = true;
-                    }
-                    createDentalChair(chair);
-                }
-            });
-
-            // Create Doctor Mesh
-            createDoctor();
-            updateStaffMeshes();
-
-            window.addEventListener('resize', onWindowResize);
-        }
-
-        function createDoor(x, colorHex) {
-            const doorGeo = new THREE.BoxGeometry(2.5, 4.5, 0.2);
-            const doorMat = new THREE.MeshStandardMaterial({ color: colorHex, transparent: true, opacity: 0.8 });
-            const door = new THREE.Mesh(doorGeo, doorMat);
-            door.position.set(x, 2.25, -9.8);
-            scene.add(door);
-        }
-
-        function createReceptionDesk() {
-            const deskGeo = new THREE.BoxGeometry(4, 1.2, 1.5);
-            const deskMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
-            const desk = new THREE.Mesh(deskGeo, deskMat);
-            desk.position.set(-9, 0.6, -6);
-            scene.add(desk);
-        }
-
-        function createDentalChair(chair) {
-            const group = new THREE.Group();
-            group.position.set(chair.xPos, 0, -3);
-
-            const baseGeo = new THREE.BoxGeometry(1.6, 0.5, 2.8);
-            const baseMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });
-            const base = new THREE.Mesh(baseGeo, baseMat);
-            base.position.y = 0.25;
-            group.add(base);
-
-            const backGeo = new THREE.BoxGeometry(1.5, 1.2, 0.3);
-            const backMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
-            const back = new THREE.Mesh(backGeo, backMat);
-            back.position.set(0, 0.8, -1.2);
-            group.add(back);
-
-            scene.add(group);
-            createHumanPatient(chair);
-        }
-
-        function createHumanPatient(chair) {
-            if (patientMeshes[chair.id]) {
-                scene.remove(patientMeshes[chair.id]);
-            }
-
-            const group = new THREE.Group();
-            group.position.set(chair.xPos, 0.65, -3);
-
-            const bodyGeo = new THREE.CylinderGeometry(0.35, 0.35, 1.4, 8);
-            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x64748b });
-            const body = new THREE.Mesh(bodyGeo, bodyMat);
-            body.rotation.x = Math.PI / 2;
-            group.add(body);
-
-            const headGeo = new THREE.SphereGeometry(0.3, 16, 16);
-            const headMat = new THREE.MeshStandardMaterial({ color: 0xfde047 });
-            const head = new THREE.Mesh(headGeo, headMat);
-            head.position.set(0, 0.15, -0.8);
-            group.add(head);
-
-            patientMeshes[chair.id] = group;
-            scene.add(group);
-        }
-
-        function createDoctor() {
-            const group = new THREE.Group();
-            const bodyGeo = new THREE.CylinderGeometry(0.4, 0.4, 1.5, 8);
-            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x10b981 });
-            const body = new THREE.Mesh(bodyGeo, bodyMat);
-            body.position.y = 0.75;
-            group.add(body);
-
-            const headGeo = new THREE.SphereGeometry(0.35, 16, 16);
-            const headMat = new THREE.MeshStandardMaterial({ color: 0xffedd5 });
-            const head = new THREE.Mesh(headGeo, headMat);
-            head.position.y = 1.75;
-            group.add(head);
-
-            group.position.set(0, 0, 2);
-            doctorMesh = group;
-            scene.add(doctorMesh);
-        }
-
-        function updateStaffMeshes() {
-            staffMeshes.forEach(s => scene.remove(s));
-            staffMeshes = [];
-            staffData = [];
-
-            if (receptionStaffMesh) {
-                scene.remove(receptionStaffMesh);
-                receptionStaffMesh = null;
-            }
-
-            if (gameState.receptionStaffCount > 0) {
-                const rGroup = new THREE.Group();
-                const rBody = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.4, 0.4, 1.3, 12),
-                    new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.4 })
-                );
-                rBody.position.y = 0.65;
-                rGroup.add(rBody);
-
-                const rHead = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.32, 16, 16),
-                    new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.5 })
-                );
-                rHead.position.y = 1.55;
-                rGroup.add(rHead);
-
-                rGroup.position.set(-9, 0, -4.5);
-                scene.add(rGroup);
-                receptionStaffMesh = rGroup;
-            }
-
-            // Create Staff members with proper professional white coat models and assigned dedicated chairs
-            for (let i = 0; i < gameState.doctorStaffCount; i++) {
-                const group = new THREE.Group();
-                
-                // Lab coat body
-                const body = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.45, 0.48, 1.4, 16),
-                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
-                );
-                body.position.y = 0.7;
-                group.add(body);
-
-                // Inner shirt & tie
-                const innerShirt = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.35, 1.2, 0.35),
-                    new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.4 })
-                );
-                innerShirt.position.set(0, 0.7, 0);
-                group.add(innerShirt);
-
-                // Head
-                const head = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.32, 16, 16),
-                    new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.5 })
-                );
-                head.position.y = 1.6;
-                group.add(head);
-
-                // Medical cap
-                const cap = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.42, 0.15, 0.42),
-                    new THREE.MeshStandardMaterial({ color: 0x06b6d4 })
-                );
-                cap.position.set(0, 1.85, 0);
-                group.add(cap);
-                
-                // Spread rest positions nicely in front of the chairs
-                const startX = -1 + (i * 3.5);
-                const startZ = 4;
-                group.position.set(startX, 0, startZ);
-                scene.add(group);
-                
-                staffMeshes.push(group);
-                staffData.push({
-                    id: i,
-                    assignedChairId: i + 1, // Staff 1 -> Chair #1, Staff 2 -> Chair #2, Staff 3 -> Chair #3
-                    mesh: group,
-                    homeX: startX,
-                    homeZ: startZ,
-                    state: 'IDLE',
-                    progress: 0
-                });
-            }
-        }
-
-        function setupControls() {
-            const container = document.getElementById('canvas-container');
-            if (!container) return;
-
-            container.addEventListener('pointerdown', (e) => {
-                isDragging = true;
-                previousMousePosition = { x: e.clientX, y: e.clientY };
-            });
-
-            window.addEventListener('pointermove', (e) => {
-                if (!isDragging) return;
-                const deltaX = e.clientX - previousMousePosition.x;
-                cameraAngle -= deltaX * 0.005;
-                updateCameraPosition();
-                previousMousePosition = { x: e.clientX, y: e.clientY };
-            });
-
-            window.addEventListener('pointerup', () => isDragging = false);
-
-            container.addEventListener('wheel', (e) => {
-                cameraRadius = Math.max(8, Math.min(30, cameraRadius + e.deltaY * 0.01));
-                updateCameraPosition();
-            });
-
-            window.addEventListener('keydown', (e) => {
-                keysPressed[e.key.toLowerCase()] = true;
-                if (e.key === 'Shift') toggleShiftLock();
-
-                const activeChair = chairsData.find(c => c.id === gameState.activeChairId);
-                if (e.key === 'e' || e.key === 'E') {
-                    if (isDoctorNearChair(activeChair)) startSingleTreatment();
-                }
-            });
-
-            window.addEventListener('keyup', (e) => {
-                keysPressed[e.key.toLowerCase()] = false;
-            });
-        }
-
-        function updateCameraPosition() {
-            if (!camera) return;
-            const targetX = doctorMesh ? doctorMesh.position.x : 0;
-            const targetZ = doctorMesh ? doctorMesh.position.z : 0;
-
-            camera.position.x = targetX + Math.sin(cameraAngle) * cameraRadius;
-            camera.position.z = targetZ + Math.cos(cameraAngle) * cameraRadius;
-            camera.position.y = cameraHeight;
-            camera.lookAt(targetX, 0, targetZ);
-        }
-
-        function onWindowResize() {
-            if (!camera || !renderer) return;
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
-        function isDoctorNearChair(chair) {
-            if (!doctorMesh || !chair) return false;
-            const dx = doctorMesh.position.x - chair.xPos;
-            const dz = doctorMesh.position.z - (-3);
-            return Math.sqrt(dx * dx + dz * dz) <= 3.5;
-        }
-
-        function selectChair(id) {
-            const chair = chairsData.find(c => c.id === id);
-            if (!chair || id > gameState.purchasedChairsCount) return;
-            
-            gameState.activeChairId = id;
-            if (chair) {
-                doctorTargetPos.x = chair.xPos;
-                doctorTargetPos.z = -0.5;
-            }
-            renderChairSelectors();
-            updateUI();
-        }
-
-        function buyNewChair() {
-            const cost = 50000;
-            if (gameState.money >= cost && gameState.purchasedChairsCount < chairsData.length) {
-                gameState.money -= cost;
-                gameState.purchasedChairsCount++;
-                
-                const newChair = chairsData[gameState.purchasedChairsCount - 1];
-                if (newChair) {
-                    const randomPatient = humanPatients[Math.floor(Math.random() * humanPatients.length)];
-                    newChair.patient = { ...randomPatient };
-                    newChair.occupied = true;
-                    createDentalChair(newChair);
-                }
-
-                saveGameState(true);
-                renderChairSelectors();
-                updateUI();
-            }
-        }
-
-        function hireStaff(type) {
-            const cost = 40000;
-            if (gameState.doctorStaffCount >= 3) {
-                openModal("雇用上限", "治療アシスタントは最大3名まで雇用可能です。");
-                return;
-            }
-            // Check if user has purchased enough chairs to hire the next assistant
-            if (gameState.doctorStaffCount >= gameState.purchasedChairsCount) {
-                openModal("チェアー不足", `アシスタントをさらに雇用するには、まず新しくチェアーを増設してください。<br>(現在所有チェアー数: ${gameState.purchasedChairsCount}台 / アシスタント数: ${gameState.doctorStaffCount}名)`);
-                return;
-            }
-            if (gameState.money >= cost) {
-                gameState.money -= cost;
-                gameState.doctorStaffCount++;
-                updateStaffMeshes();
-                saveGameState(true);
-                updateUI();
-            }
-        }
-
-        function processStaffAutoTreatments() {
-            if (gameState.doctorStaffCount <= 0) return;
-
-            staffData.forEach((staff, idx) => {
-                if (!staff || !staff.mesh) return;
-
-                // Each staff looks specifically at their assigned chair
-                const assignedChair = chairsData.find(c => c.id === staff.assignedChairId);
-
-                // Check if the assigned chair is purchased, exists, and is occupied by a patient
-                const isChairAvailable = assignedChair && assignedChair.id <= gameState.purchasedChairsCount && assignedChair.occupied;
-
-                if (staff.state === 'IDLE') {
-                    if (isChairAvailable && !assignedChair.staffTreating) {
-                        assignedChair.staffTreating = true;
-                        staff.state = 'WALKING_TO_CHAIR';
-                    }
-                } else if (staff.state === 'WALKING_TO_CHAIR') {
-                    if (!isChairAvailable) {
-                        if (assignedChair) assignedChair.staffTreating = false;
-                        staff.state = 'RETURNING';
-                        return;
-                    }
-                    const targetX = assignedChair.xPos;
-                    const targetZ = -1.2;
-
-                    const dx = targetX - staff.mesh.position.x;
-                    const dz = targetZ - staff.mesh.position.z;
-                    const dist = Math.sqrt(dx * dx + dz * dz);
-
-                    staff.mesh.position.y = Math.abs(Math.sin(Date.now() * 0.02 + idx)) * 0.15;
-
-                    if (dist < 0.8) {
-                        staff.mesh.position.y = 0;
-                        staff.state = 'TREATING';
-                        staff.progress = 0;
-                    } else {
-                        staff.mesh.position.x += (dx / dist) * 0.15;
-                        staff.mesh.position.z += (dz / dist) * 0.15;
-                    }
-                } else if (staff.state === 'TREATING') {
-                    if (!isChairAvailable) {
-                        if (assignedChair) assignedChair.staffTreating = false;
-                        staff.state = 'RETURNING';
-                        return;
-                    }
-                    staff.progress += 2.5;
-                    staff.mesh.position.y = Math.abs(Math.sin(Date.now() * 0.03 + idx)) * 0.25;
-
-                    if (staff.progress >= 100) {
-                        staff.mesh.position.y = 0;
-                        if (assignedChair && assignedChair.occupied && assignedChair.patient) {
-                            const reward = assignedChair.patient.reward;
-                            gameState.money += reward;
-                            gameState.reputation = Math.min(5.0, (parseFloat(gameState.reputation) + 0.05)).toFixed(1);
-
-                            assignedChair.staffTreating = false;
-                            respawnPatient(assignedChair);
-                            saveGameState(false);
-                            updateUI();
-                        }
-                        staff.state = 'RETURNING';
-                    }
-                } else if (staff.state === 'RETURNING') {
-                    const dx = staff.homeX - staff.mesh.position.x;
-                    const dz = staff.homeZ - staff.mesh.position.z;
-                    const dist = Math.sqrt(dx * dx + dz * dz);
-
-                    staff.mesh.position.y = Math.abs(Math.sin(Date.now() * 0.02 + idx)) * 0.15;
-
-                    if (dist < 0.8) {
-                        staff.mesh.position.x = staff.homeX;
-                        staff.mesh.position.z = staff.homeZ;
-                        staff.mesh.position.y = 0;
-                        staff.state = 'IDLE';
-                    } else {
-                        staff.mesh.position.x += (dx / dist) * 0.15;
-                        staff.mesh.position.z += (dz / dist) * 0.15;
-                    }
-                }
-            });
-        }
-
-        function startSingleTreatment() {
-            if (isTreating) return;
-            const activeChair = chairsData.find(c => c.id === gameState.activeChairId);
-            if (!activeChair || !activeChair.occupied) return;
-
-            isTreating = true;
-            const progressContainer = document.getElementById('treatment-progress-container');
-            const progressBar = document.getElementById('treatment-progress-bar');
-            const progressText = document.getElementById('treatment-progress-text');
-            const btnTreat = document.getElementById('btn-treat-action');
-
-            progressContainer.classList.remove('hidden');
-            btnTreat.classList.add('hidden');
-
-            let progress = 0;
-            const interval = setInterval(() => {
-                progress += 10;
-                progressBar.style.width = progress + '%';
-                progressText.innerText = progress + '%';
-
-                if (progress >= 100) {
-                    clearInterval(interval);
-                    isTreating = false;
-                    progressContainer.classList.add('hidden');
-
-                    const reward = activeChair.patient.reward;
-                    gameState.money += reward;
-                    gameState.reputation = Math.min(5.0, (parseFloat(gameState.reputation) + 0.1)).toFixed(1);
-
-                    openModal(
-                        `<i class="fa-solid fa-circle-check text-emerald-400 text-3xl"></i><br>治療完了！`,
-                        `<p class="font-bold text-white text-sm mb-1">${activeChair.patient.name}</p>` +
-                        `<p class="text-amber-300 font-bold mb-2">獲得報酬: +¥${reward.toLocaleString()}</p>` +
-                        `<p class="italic bg-slate-800/80 p-2.5 rounded-xl border border-slate-700">"${activeChair.patient.feedback}"</p>`
-                    );
-
-                    respawnPatient(activeChair);
-                    saveGameState(true);
-                    updateUI();
-                }
-            }, 180);
-        }
-
-        function respawnPatient(chair) {
-            const pMesh = patientMeshes[chair.id];
-            if (!pMesh) return;
-
-            let step = 0;
-            const exitInterval = setInterval(() => {
-                step++;
-                pMesh.position.x += (-14 - pMesh.position.x) * 0.15;
-                pMesh.position.z += (-9.8 - pMesh.position.z) * 0.15;
-
-                if (step >= 20) {
-                    clearInterval(exitInterval);
-                    const randomPatient = humanPatients[Math.floor(Math.random() * humanPatients.length)];
-                    chair.patient = { ...randomPatient };
-                    createHumanPatient(chair);
-                    updateUI();
-                }
-            }, 50);
-        }
-
-        function updateUI() {
-            const moneyEl = document.getElementById('ui-money');
-            if (moneyEl) moneyEl.innerText = `¥${gameState.money.toLocaleString()}`;
-
-            const repEl = document.getElementById('ui-reputation');
-            if (repEl) repEl.innerText = gameState.reputation;
-
-            const docStaffEl = document.getElementById('ui-doctor-staff-count');
-            if (docStaffEl) docStaffEl.innerText = gameState.doctorStaffCount;
-
-            const hireBtn = document.getElementById('btn-hire-doctor');
-            const hireBtnText = document.getElementById('ui-hire-btn-text');
-            const hireSubtext = document.getElementById('ui-hire-subtext');
-            if (gameState.doctorStaffCount >= 3) {
-                if (hireBtnText) hireBtnText.innerText = "治療アシスタント (MAX)";
-                if (hireSubtext) hireSubtext.innerHTML = "雇用上限到達 (3/3名)";
-                if (hireBtn) hireBtn.classList.add('opacity-75', 'border-emerald-500/50');
-            } else {
-                if (hireBtnText) hireBtnText.innerText = "治療アシスタント雇用";
-                if (hireSubtext) hireSubtext.innerHTML = `¥40,000 (現在: <span id="ui-doctor-staff-count">${gameState.doctorStaffCount}</span>名)`;
-            }
-
-            const activeChair = chairsData.find(c => c.id === gameState.activeChairId) || chairsData[0];
-            if (activeChair && activeChair.patient) {
-                const pIcon = document.getElementById('patient-icon');
-                if (pIcon) pIcon.innerText = activeChair.patient.icon;
-
-                const pName = document.getElementById('patient-name');
-                if (pName) pName.innerText = activeChair.patient.name;
-
-                const pSym = document.getElementById('patient-symptom');
-                if (pSym) pSym.innerText = activeChair.patient.symptom;
-
-                const cBadge = document.getElementById('chair-badge');
-                if (cBadge) cBadge.innerText = `台 #${activeChair.id}`;
-            }
-
-            const isNear = isDoctorNearChair(activeChair);
-            const distAlert = document.getElementById('distance-alert');
-            const btnTreat = document.getElementById('btn-treat-action');
-
-            if (!isTreating) {
-                if (isNear) {
-                    if (distAlert) distAlert.classList.add('hidden');
-                    if (btnTreat) btnTreat.classList.remove('hidden');
-                } else {
-                    if (distAlert) distAlert.classList.remove('hidden');
-                    if (btnTreat) btnTreat.classList.add('hidden');
-                }
-            }
-
-            const buyBtn = document.getElementById('btn-buy-chair');
-            if (buyBtn) {
-                if (gameState.purchasedChairsCount >= chairsData.length) {
-                    buyBtn.style.display = 'none';
-                } else {
-                    buyBtn.style.display = 'flex';
-                }
-            }
-        }
-
-        function renderChairSelectors() {
-            const container = document.getElementById('chair-selector-list');
-            if (!container) return;
-            container.innerHTML = '';
-
-            for (let i = 0; i < gameState.purchasedChairsCount; i++) {
-                const chair = chairsData[i];
-                if (!chair) continue;
-                const isActive = chair.id === gameState.activeChairId;
-
-                const btn = document.createElement('button');
-                btn.className = `glass-panel text-xs font-bold p-2.5 rounded-2xl flex items-center justify-between gap-3 border transition btn-action ${
-                    isActive ? 'border-cyan-400 bg-cyan-500/20 text-cyan-300' : 'border-slate-700 hover:bg-slate-800 text-slate-300'
-                }`;
-                btn.onclick = () => selectChair(chair.id);
-                btn.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-chair text-sm"></i>
-                        <span>${chair.name}</span>
-                    </div>
-                    <span class="w-2 h-2 rounded-full ${chair.occupied ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}"></span>
-                `;
-                container.appendChild(btn);
-            }
-        }
-
-        function animate() {
-            requestAnimationFrame(animate);
-
-            processStaffAutoTreatments();
-
-            let speed = isShiftLocked ? 0.22 : 0.12;
-            let moveX = 0;
-            let moveZ = 0;
-
-            if (keysPressed['w'] || keysPressed['arrowup']) moveZ -= speed;
-            if (keysPressed['s'] || keysPressed['arrowdown']) moveZ += speed;
-            if (keysPressed['a'] || keysPressed['arrowleft']) moveX -= speed;
-            if (keysPressed['d'] || keysPressed['arrowright']) moveX += speed;
-
-            if (doctorMesh && (moveX !== 0 || moveZ !== 0)) {
-                doctorMesh.position.x = Math.max(-16, Math.min(16, doctorMesh.position.x + moveX));
-                doctorMesh.position.z = Math.max(-8, Math.min(8, doctorMesh.position.z + moveZ));
-            }
-
-            updateCameraPosition();
-            updateUI();
-
-            if (renderer && scene && camera) {
-                renderer.render(scene, camera);
-            }
-        }
-    </script>
+<body>
+<div id="hud">移動: WASD / 矢印<br>ジャンプ: スペース 視点: Q・E<br>チェックポイント: <b id="cp">0</b> 落下: <b id="falls">0</b></div>
+<div id="home">
+<div id="side"><div class="on"><b>🏠</b>ホーム</div><div><b>📊</b>ランキング</div><div><b>💬</b>チャット</div><div><b>🙂</b>自分</div></div>
+<div id="main">
+<div id="top"><span id="logo">🧱 BLOCKS</span><input id="srch" placeholder="🔍 サーチ" autocomplete="off"><span id="who">🙂 あなた 🔔</span></div>
+<div class="tab">おすすめ</div>
+<div class="fr">
+<div><div class="av">＋</div>友達を追加</div>
+<div><div class="av on">😎</div><b>みかん</b>ブロックアスレチック</div>
+<div><div class="av on">🐱</div><b>ゆうた</b>たまご島</div>
+<div><div class="av on">🦊</div><b>そら</b>ラッキータワー</div>
+<div><div class="av on">🐻</div><b>レオ</b>クラッシュカー</div>
+<div><div class="av on">🐼</div><b>ひなた</b>じゃがいも農場</div>
+<div><div class="av on">🤖</div><b>ハル</b>ブロックチェス</div>
+<div><div class="av">🐸</div><b>ことり</b>オフライン</div>
+</div>
+<h2 class="sec">おすすめ</h2>
+<div class="grid">
+<div class="card play3"><div class="th" style="background:linear-gradient(135deg,#7e57c2,#26c6da)">🔫</div><b>ライバルズ</b><span>👍 評価 97%</span></div>
+<div class="card play"><div class="th" style="background:linear-gradient(135deg,#4caf50,#42a5f5)">🧱</div><b>ブロックアスレチック</b><span>👍 評価 96%</span></div>
+<div class="card play4"><div class="th" style="background:linear-gradient(135deg,#81c784,#e0f7fa)">🥚</div><b>たまごキャッチラッシュ 3D</b><span>👍 評価 95%</span></div>
+<div class="card play5"><div class="th" style="background:linear-gradient(135deg,#ffca28,#ff7043)">⚡</div><b>カラーパネル連打 3D</b><span>👍 評価 96%</span></div>
+<div class="card play6"><div class="th" style="background:linear-gradient(135deg,#3949ab,#e53935)">☄️</div><b>メテオ回避サバイバル 3D</b><span>👍 評価 94%</span></div>
+<div class="card play2"><div class="th" style="background:linear-gradient(135deg,#a1887f,#aed581)">🥔</div><b>じゃがいも農場</b><span>👍 評価 93%</span></div>
+<div class="card"><div class="th" style="background:linear-gradient(135deg,#1e88e5,#90a4ae)">🚗</div><b>クラッシュカー</b><span>👍 評価 84%</span></div>
+<div class="card"><div class="th" style="background:linear-gradient(135deg,#37474f,#78909c)">♟️</div><b>ブロックチェス</b><span>👍 評価 74%</span></div>
+<div class="card"><div class="th" style="background:linear-gradient(135deg,#7e57c2,#ec407a)">🛡️</div><b>タワーディフェンス</b><span>👍 評価 81%</span></div>
+</div>
+<div id="nores" style="display:none;color:var(--hm);font-size:14px;margin-top:10px">該当するゲームがありません</div>
+<h2 class="sec">続ける ›</h2>
+<div class="row2">
+<div class="mini" data-go="play" style="background:#4caf50">🧱</div><div class="mini" data-go="play2" style="background:#ff7043">🥔</div><div class="mini" data-go="play3" style="background:#42a5f5">🔫</div><div class="mini" data-go="play4" style="background:#ab47bc">🥚</div><div class="mini" data-go="play5" style="background:#ffca28">⚡</div><div class="mini" data-go="play6" style="background:#26a69a">☄️</div>
+</div>
+</div>
+</div>
+<button id="back">🏠 ホーム</button>
+<div id="mini2"><div id="mbar"><button id="mback">← ホーム</button><span>🥔 <b id="msc">0</b></span><span>⏱ <b id="mtm">30</b></span><span>ベスト <b id="mbest">0</b></span></div><div id="mfield"></div><div id="mres"></div></div>
+<div id="rv"><div id="rvflash"></div><div id="rvhud"><span>🎯 <b id="rvk">0</b></span><span>⏱ <b id="rvt">1:30</b></span><span>💀 <b id="rvd">0</b></span></div><div id="rvhpw"><div id="rvhp"></div></div><div id="rvx">＋</div><div id="rvmsg"></div><div id="rvres"></div><button id="rvback">🏠 ホーム</button><button id="rvsnd">🔊</button><div id="rvw"></div>
+<div id="rvpad"><div id="rvjoy"><div id="rvknob"></div></div><button id="rvsw">武器</button><button id="rvfire">撃つ</button></div>
+<div id="rvset"><div style="font-size:30px">🔫 ライバルズ</div><div>ライバルの数<br><span class="ch" data-g="n" data-v="2">2人</span><span class="ch on" data-g="n" data-v="4">4人</span><span class="ch" data-g="n" data-v="6">6人</span></div><div>強さ<br><span class="ch" data-g="l" data-v="0">かんたん</span><span class="ch on" data-g="l" data-v="1">ふつう</span><span class="ch" data-g="l" data-v="2">むずかしい</span></div><button id="rvgo">スタート</button></div><div id="rvhelp">WASD: 移動 マウス / 矢印: 視点 クリック / Space: 撃つ 1・2・3: 武器切替 先に10キルで勝ち！</div></div>
+
+<!-- 3Dミニゲーム4: たまごキャッチラッシュ 3D -->
+<div id="eggGame" class="exgame">
+<div class="exbar"><button id="eggBack">← ホーム</button><span>🥚 <b id="eggSc">0</b></span><span>⏱ <b id="eggTm">30</b></span><span>ベスト <b id="eggBs">0</b></span></div>
+<div id="eggStage" class="exstage"><div id="egg3dView"></div><div id="eggRes" class="exres"></div></div>
+</div>
+
+<!-- 3Dミニゲーム5: カラーパネル連打 3D -->
+<div id="tapGame" class="exgame">
+<div class="exbar"><button id="tapBack">← ホーム</button><span>⚡ <b id="tapSc">0</b></span><span>🔥 コンボ <b id="tapCb">0</b></span><span>⏱ <b id="tapTm">25</b></span><span>ベスト <b id="tapBs">0</b></span></div>
+<div id="tapStage" class="exstage"><div id="tap3dView"></div><div id="tapRes" class="exres"></div></div>
+</div>
+
+<!-- 3Dミニゲーム6: メテオ回避サバイバル 3D -->
+<div id="metGame" class="exgame">
+<div class="exbar"><button id="metBack">← ホーム</button><span>☄️ スコア <b id="metSc">0</b></span><span>⏱ <b id="metTm">30</b></span><span>ベスト <b id="metBs">0</b></span></div>
+<div id="metStage" class="exstage"><div id="met3dView"></div><div id="metRes" class="exres"></div></div>
+</div>
+
+<div id="toast"></div>
+<div id="msg">🎉 ゴール！おめでとう！</div>
+<div id="pad">
+<div><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div>
+<div><span></span><button data-k=" ">⤒</button><span></span></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $g=id=>document.getElementById(id);
+const hasThree=typeof window.THREE!=='undefined';
+
+function spawnDomSpark(parent,x,y,color){
+ if(!parent)return;
+ for(let i=0;i<8;i++){
+  const sp=document.createElement('div');
+  sp.className='fxSpark';
+  sp.style.left=x+'px';
+  sp.style.top=y+'px';
+  sp.style.background=color||'#ffd600';
+  const ang=(Math.PI*2*i)/8+Math.random()*.4;
+  const dist=28+Math.random()*36;
+  sp.style.setProperty('--dx',Math.cos(ang)*dist+'px');
+  sp.style.setProperty('--dy',Math.sin(ang)*dist+'px');
+  parent.appendChild(sp);
+  setTimeout(()=>{try{sp.remove()}catch(e){}},460);
+ }
+}
+
+function makeBurst(scene,pos,colorHex,count,speedScale,life){
+ if(!hasThree||!scene||!pos)return [];
+ const out=[];
+ try{
+  const n=Math.max(1,Math.min(48,count||14));
+  const sc=speedScale||1;
+  const t0=life||0.55;
+  for(let i=0;i<n;i++){
+   const sz=.08+Math.random()*.14;
+   const m=new THREE.Mesh(new THREE.BoxGeometry(sz,sz,sz),new THREE.MeshBasicMaterial({color:colorHex}));
+   m.position.set(pos.x,pos.y,pos.z);
+   const ang=Math.random()*Math.PI*2;
+   const spd=(2+Math.random()*6)*sc;
+   const v=new THREE.Vector3(Math.cos(ang)*spd,(2.5+Math.random()*5.5)*sc,Math.sin(ang)*spd);
+   const rv=new THREE.Vector3((Math.random()-.5)*12,(Math.random()-.5)*12,(Math.random()-.5)*12);
+   scene.add(m);
+   out.push({o:m,t:t0*(.7+Math.random()*.5),v:v,rv:rv,grav:14});
+  }
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.15,.35,20),new THREE.MeshBasicMaterial({color:colorHex,side:THREE.DoubleSide,transparent:true,opacity:.85}));
+  ring.rotation.x=-Math.PI/2;
+  ring.position.set(pos.x,pos.y+.05,pos.z);
+  scene.add(ring);
+  out.push({o:ring,t:t0*.7,ring:true,maxLife:t0*.7});
+ }catch(e){}
+ return out;
+}
+function stepBursts(list,scene,dt){
+ if(!Array.isArray(list)||!scene)return;
+ for(let i=list.length-1;i>=0;i--){
+  const e=list[i];
+  if(!e||!e.o){list.splice(i,1);continue}
+  e.t-=dt;
+  try{
+   if(e.ring){
+    const pr=1-Math.max(0,e.t/(e.maxLife||.4));
+    const s=1+pr*9;
+    e.o.scale.set(s,s,1);
+    e.o.material.opacity=Math.max(0,.85*(1-pr));
+   }else{
+    if(e.v){e.v.y-=(e.grav||14)*dt;e.o.position.addScaledVector(e.v,dt)}
+    if(e.rv){e.o.rotation.x+=e.rv.x*dt;e.o.rotation.y+=e.rv.y*dt;e.o.rotation.z+=e.rv.z*dt}
+   }
+  }catch(err){}
+  if(e.t<=0){
+   try{scene.remove(e.o);if(e.o.geometry)e.o.geometry.dispose();if(e.o.material)e.o.material.dispose()}catch(err){}
+   list.splice(i,1);
+  }
+ }
+}
+
+let R,S,C,sun,plats=[],lava,me,athBursts=[];
+let spawn={x:0,y:1,z:0},p={...spawn},v={x:0,y:0,z:0},yaw=0,camYaw=0,won=false,falls=0,cps=0,ground=false,started=false;
+const keys={};
+
+if(hasThree){
+ try{
+  R=new THREE.WebGLRenderer({antialias:true});
+  R.setSize(innerWidth,innerHeight);
+  R.setPixelRatio(Math.min(devicePixelRatio,2));
+  R.shadowMap.enabled=true;
+  R.shadowMap.type=THREE.PCFSoftShadowMap;
+  R.toneMapping=THREE.ACESFilmicToneMapping;
+  R.toneMappingExposure=1.12;
+  document.body.prepend(R.domElement);
+
+  S=new THREE.Scene();
+  const skyC=document.createElement('canvas');skyC.width=2;skyC.height=256;
+  const skyX=skyC.getContext('2d'),skyG=skyX.createLinearGradient(0,0,0,256);
+  skyG.addColorStop(0,'#4a90e2');skyG.addColorStop(.55,'#8ec9ff');skyG.addColorStop(1,'#e6f4ff');
+  skyX.fillStyle=skyG;skyX.fillRect(0,0,2,256);
+  S.background=new THREE.CanvasTexture(skyC);
+  S.fog=new THREE.Fog(0xbde0ff,42,130);
+
+  C=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
+  S.add(new THREE.HemisphereLight(0xffffff,0x6677aa,.95));
+  sun=new THREE.DirectionalLight(0xfff6e5,.85);
+  sun.position.set(20,40,10);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;
+  S.add(sun);
+
+  const defs=[[0,0,0,8,8,0x4caf50,'cp'],[0,0,10,4,4,0xff7043],[5,1,15,3,3,0x42a5f5],[10,2,20,3,3,0xab47bc],
+  [10,2,28,2,6,0xffca28],[10,3,36,8,6,0x4caf50,'cp'],[4,4,41,3,3,0xff7043],[-2,5,46,2.5,2.5,0x42a5f5],
+  [-8,6,51,2.5,2.5,0xab47bc],[-8,6,59,2,7,0xffca28],[-8,7,68,8,6,0x4caf50,'cp'],[-2,8,74,2,2,0xff7043],
+  [3,9,78,2,2,0x42a5f5],[8,10,82,2,2,0xab47bc],[8,11,90,3,3,0xffd700,'goal']];
+  plats=defs.map(d=>{
+   const geo=new THREE.BoxGeometry(d[3],1,d[4]);
+   const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:d[5]}));
+   m.position.set(d[0],d[1]-.5,d[2]);
+   m.receiveShadow=true;m.castShadow=true;
+   m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.22})));
+   S.add(m);
+   return{x:d[0],y:d[1],z:d[2],w:d[3],d:d[4],k:d[6]};
+  });
+
+  lava=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:0xff3d00}));
+  lava.rotation.x=-Math.PI/2;lava.position.y=-12;S.add(lava);
+
+  me=new THREE.Group();
+  const part=(w,h,d,c,y)=>{
+   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));
+   m.position.y=y;m.castShadow=true;me.add(m);
+  };
+  part(.8,.9,.5,0x2196f3,.9);part(.6,.6,.6,0xffd54f,1.65);part(.8,.7,.5,0x37474f,.35);
+  S.add(me);
+ }catch(e){R=null;S=null;C=null;me=null}
+}
+
+addEventListener('resize',()=>{
+ if(!R||!C)return;
+ try{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}catch(e){}
+});
+
+addEventListener('keydown',e=>{
+ if(!e||typeof e.key!=='string')return;
+ keys[e.key.toLowerCase()]=true;
+ if(e.key===' ')e.preventDefault();
+});
+addEventListener('keyup',e=>{
+ if(!e||typeof e.key!=='string')return;
+ keys[e.key.toLowerCase()]=false;
+});
+document.querySelectorAll('#pad button').forEach(b=>{
+ const k=b.dataset.k;
+ if(!k)return;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});
+ ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>keys[k]=false));
+});
+
+function respawn(){
+ athBursts.push(...makeBurst(S,{x:p.x,y:Math.max(-10,p.y+1),z:p.z},0xff5722,18,1.1,.65));
+ p={...spawn};v={x:0,y:0,z:0};
+}
+function startGame(){
+ if(started)return;
+ closeAllMinis();
+ started=true;
+ document.body.classList.add('play');
+ const hm=$g('home');if(hm)hm.style.display='none';
+}
+
+function launchByClass(cls){
+ if(cls==='play')startGame();
+ else if(cls==='play2')startMini();
+ else if(cls==='play3')openRivals();
+ else if(cls==='play4')startEggGame();
+ else if(cls==='play5')startTapGame();
+ else if(cls==='play6')startMetGame();
+ else{
+  const t=$g('toast');
+  if(t){t.textContent='このゲームは近日公開です';t.style.opacity=1;clearTimeout(launchByClass._tt);launchByClass._tt=setTimeout(()=>{t.style.opacity=0},1500)}
+ }
+}
+
+document.querySelectorAll('.card').forEach(c=>{
+ c.onclick=()=>{
+  const found=['play','play2','play3','play4','play5','play6'].find(k=>c.classList.contains(k));
+  launchByClass(found||'');
+ };
+});
+document.querySelectorAll('.mini[data-go]').forEach(m=>{
+ m.onclick=()=>launchByClass(m.dataset.go||'');
+});
+addEventListener('keydown',e=>{
+ if(e&&e.key==='Enter'){
+  const hm=$g('home');
+  if(hm&&hm.style.display!=='none')startGame();
+ }
+});
+
+let last=performance.now();
+function loop(now){
+ requestAnimationFrame(loop);
+ const tNow=typeof now==='number'?now:performance.now();
+ const dt=Math.min(Math.max(0,(tNow-last)/1000),.05);
+ last=tNow;
+ if(!started){camYaw+=.3*dt;for(const k in keys)keys[k]=false}
+ if(keys['q'])camYaw+=1.8*dt;if(keys['e'])camYaw-=1.8*dt;
+ let f=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0);
+ let s=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
+ if(!won&&(f||s)){
+  const sy=Math.sin(camYaw),cy=Math.cos(camYaw);
+  let dx=-sy*f+cy*s,dz=-cy*f-sy*s;
+  const l=Math.hypot(dx,dz)||1;
+  dx/=l;dz/=l;
+  p.x+=dx*9*dt;p.z+=dz*9*dt;yaw=Math.atan2(dx,dz);
+ }
+ if(keys[' ']&&ground&&!won){v.y=11;ground=false}
+ v.y-=28*dt;const prev=p.y;p.y+=v.y*dt;ground=false;
+ for(const q of plats){
+  if(Math.abs(p.x-q.x)<q.w/2+.3&&Math.abs(p.z-q.z)<q.d/2+.3&&v.y<=0&&prev>=q.y-.05&&p.y<=q.y){
+   p.y=q.y;v.y=0;ground=true;
+   if(q.k==='cp'&&(spawn.x!==q.x||spawn.z!==q.z)){
+    spawn={x:q.x,y:q.y+1,z:q.z};cps++;
+    const cpEl=$g('cp');if(cpEl)cpEl.textContent=cps;
+    athBursts.push(...makeBurst(S,{x:q.x,y:q.y+.5,z:q.z},0x4caf50,20,1.15,.65));
+   }
+   if(q.k==='goal'&&!won){
+    won=true;
+    const msgEl=$g('msg');if(msgEl)msgEl.style.display='flex';
+    athBursts.push(...makeBurst(S,{x:q.x,y:q.y+1.2,z:q.z},0xffd700,36,1.5,.9));
+   }
+  }
+ }
+ if(p.y<-11){falls++;const fEl=$g('falls');if(fEl)fEl.textContent=falls;respawn()}
+ if(me){me.position.set(p.x,p.y,p.z);me.rotation.y=yaw}
+ if(C){
+  C.position.set(p.x+Math.sin(camYaw)*10,p.y+6,p.z+Math.cos(camYaw)*10);
+  C.lookAt(p.x,p.y+1.5,p.z);
+ }
+ stepBursts(athBursts,S,dt);
+ if(R&&S&&C){try{R.render(S,C)}catch(e){}}
+}
+requestAnimationFrame(loop);
+
+function closeAllMinis(){
+ closeMini();
+ closeRivals();
+ closeEggGame();
+ closeTapGame();
+ closeMetGame();
+}
+
+function goHome(){
+ closeAllMinis();
+ started=false;
+ document.body.classList.remove('play');
+ const hm=$g('home');if(hm)hm.style.display='';
+ won=false;
+ const msgEl=$g('msg');if(msgEl)msgEl.style.display='none';
+ spawn={x:0,y:1,z:0};cps=0;falls=0;
+ const cpEl=$g('cp');if(cpEl)cpEl.textContent=0;
+ const fEl=$g('falls');if(fEl)fEl.textContent=0;
+ p={...spawn};v={x:0,y:0,z:0};
+ if(me)me.position.set(p.x,p.y,p.z);
+}
+const backBtn=$g('back');if(backBtn)backBtn.onclick=goHome;
+
+const srchEl=$g('srch');
+if(srchEl){
+ srchEl.oninput=e=>{
+  const q=(e.target.value||'').trim().toLowerCase();
+  let n=0;
+  document.querySelectorAll('.card').forEach(c=>{
+   const b=c.querySelector('b');
+   const ok=!q||(b&&b.textContent.toLowerCase().includes(q));
+   c.style.display=ok?'':'none';
+   if(ok)n++;
+  });
+  const nr=$g('nores');if(nr)nr.style.display=n?'none':'block';
+ };
+}
+
+let mScore=0,mTime=30,mTimer=null,mSpawn=null,mBest=0,mBursts=[];
+try{mBest=+localStorage.getItem('potatoBest')||0}catch(e){}
+function mUpd(){
+ const sc=$g('msc'),tm=$g('mtm'),bs=$g('mbest');
+ if(sc)sc.textContent=mScore;if(tm)tm.textContent=mTime;if(bs)bs.textContent=mBest;
+}
+function mStop(){clearInterval(mTimer);clearInterval(mSpawn);mTimer=null;mSpawn=null}
+let m3,mScn,mCam,mMeshes=[],mAnim=0,mLastT=performance.now();
+const mRay=hasThree?new THREE.Raycaster():null;
+function mSize(){
+ const f=$g('mfield');
+ if(!f||!f.clientWidth||!f.clientHeight||!m3||!mCam)return;
+ try{m3.setSize(f.clientWidth,f.clientHeight,false);mCam.aspect=f.clientWidth/f.clientHeight;mCam.updateProjectionMatrix()}catch(e){}
+}
+function mInit(){
+ if(!hasThree||m3)return;
+ try{
+  m3=new THREE.WebGLRenderer({antialias:true});
+  m3.setPixelRatio(Math.min(devicePixelRatio,2));
+  m3.shadowMap.enabled=true;
+  mScn=new THREE.Scene();mScn.background=new THREE.Color(0x9fd8ff);
+  mCam=new THREE.PerspectiveCamera(50,1,.1,100);mCam.position.set(0,9,9);mCam.lookAt(0,0,0);
+  mScn.add(new THREE.HemisphereLight(0xffffff,0x886644,.95));
+  const d=new THREE.DirectionalLight(0xfff4e0,.75);d.position.set(5,10,5);d.castShadow=true;mScn.add(d);
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshLambertMaterial({color:0x7a5230}));
+  g.rotation.x=-Math.PI/2;g.receiveShadow=true;mScn.add(g);
+  for(let i=-3;i<=3;i++){
+   const r=new THREE.Mesh(new THREE.BoxGeometry(18,.25,.7),new THREE.MeshLambertMaterial({color:0x5d3f22}));
+   r.position.set(0,.12,i*1.8);r.receiveShadow=true;mScn.add(r);
+  }
+  m3.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+  m3.domElement.addEventListener('pointerdown',mPick);
+  const fld=$g('mfield');if(fld)fld.appendChild(m3.domElement);
+ }catch(e){m3=null}
+ mSize();
+}
+function mClear(){
+ if(mScn){
+  mMeshes.forEach(o=>{try{mScn.remove(o);if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()}catch(e){}});
+  mBursts.forEach(b=>{try{if(b.o){mScn.remove(b.o);if(b.o.geometry)b.o.geometry.dispose();if(b.o.material)b.o.material.dispose()}}catch(e){}});
+ }
+ mMeshes=[];mBursts=[];
+}
+function mSpawn3d(){
+ if(!mScn)return;
+ if(mMeshes.length>6){const old=mMeshes.shift();try{mScn.remove(old)}catch(e){}}
+ const star=Math.random()<.15;
+ const m=new THREE.Mesh(star?new THREE.OctahedronGeometry(.6):new THREE.SphereGeometry(.55,12,10),new THREE.MeshLambertMaterial({color:star?0xffd600:0xc49a5a}));
+ if(!star)m.scale.set(1.25,.85,1);
+ m.castShadow=true;
+ m.userData={star:star,t:0,sc:m.scale.clone()};
+ m.position.set((Math.random()-.5)*14,.6,Math.round(Math.random()*6-3)*1.8);
+ m.scale.setScalar(.01);
+ mScn.add(m);mMeshes.push(m);
+}
+function mLoop(now){
+ mAnim=requestAnimationFrame(mLoop);
+ const tNow=typeof now==='number'?now:performance.now();
+ const dt=Math.min(Math.max(0,(tNow-mLastT)/1000),.05);
+ mLastT=tNow;
+ const t=tNow/1000;
+ mMeshes.forEach(m=>{
+  const u=m.userData;
+  u.t=Math.min(1,u.t+.08);
+  m.scale.copy(u.sc).multiplyScalar(u.t);
+  m.rotation.y+=.03;
+  m.position.y=.6+Math.sin(t*3+m.id)*.1;
+ });
+ stepBursts(mBursts,mScn,dt);
+ if(m3&&mScn&&mCam){try{m3.render(mScn,mCam)}catch(e){}}
+}
+function mPick(e){
+ if(mTime<=0||!m3||!mCam||!mRay)return;
+ const r=m3.domElement.getBoundingClientRect();
+ if(!r.width||!r.height)return;
+ mRay.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},mCam);
+ const hit=mRay.intersectObjects(mMeshes)[0];
+ if(!hit)return;
+ const o=hit.object;
+ mScore+=o.userData.star?5:1;
+ mBursts.push(...makeBurst(mScn,o.position,o.userData.star?0xffd600:0xd7b882,o.userData.star?24:12,o.userData.star?1.3:.9,.55));
+ try{mScn.remove(o);if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()}catch(err){}
+ const idx=mMeshes.indexOf(o);
+ if(idx>=0)mMeshes.splice(idx,1);
+ mUpd();
+}
+addEventListener('resize',()=>{const mn=$g('mini2');if(m3&&mn&&mn.style.display==='flex')mSize()});
+function closeMini(){
+ mStop();cancelAnimationFrame(mAnim);mAnim=0;
+ const mn=$g('mini2');if(mn)mn.style.display='none';
+}
+const mbBtn=$g('mback');if(mbBtn)mbBtn.onclick=closeMini;
+function startMini(){
+ closeAllMinis();
+ const mn=$g('mini2');if(mn)mn.style.display='flex';
+ mInit();mClear();mStop();cancelAnimationFrame(mAnim);
+ mScore=0;mTime=30;
+ const mr=$g('mres');if(mr)mr.style.display='none';
+ mUpd();
+ mSpawn=setInterval(mSpawn3d,500);
+ mLastT=performance.now();
+ mLoop(mLastT);
+ mTimer=setInterval(()=>{
+  mTime--;mUpd();
+  if(mTime<=0){
+   mStop();mClear();cancelAnimationFrame(mAnim);mAnim=0;
+   if(mScore>mBest){mBest=mScore;try{localStorage.setItem('potatoBest',mBest)}catch(e){}}
+   const r=$g('mres');
+   if(r){
+    r.innerHTML='終了！<br>スコア '+mScore+'<br><button id="mre">もう一度</button>';
+    r.style.display='flex';
+    const mre=$g('mre');if(mre)mre.onclick=startMini;
+   }
+   mUpd();
+  }
+ },1000);
+}
+
+const rv=$g('rv'),rk={},rRay=hasThree?new THREE.Raycaster():null;
+let r3,rS,rC,rBots=[],rCov=[],rBoxes=[],rRun=false,rAnim=0,rHP=100,rKills=0,rDeaths=0,rTime=90,rTick=0,rYaw=0,rPitch=0,rPx=0,rPz=24,rDead=0,rLast=0,rShot=0,rOver=false;
+const rFx=[];
+
+function rCol(x,z,r){
+ for(const b of rBoxes){
+  const dx=x-b.x,dz=z-b.z,hw=b.w/2+r,hd=b.d/2+r;
+  if(Math.abs(dx)<hw&&Math.abs(dz)<hd){
+   if(hw-Math.abs(dx)<hd-Math.abs(dz))x=b.x+Math.sign(dx||1)*hw;
+   else z=b.z+Math.sign(dz||1)*hd;
+  }
+ }
+ return[Math.max(-28,Math.min(28,x)),Math.max(-28,Math.min(28,z))];
+}
+function rMakeBot(i){
+ const g=new THREE.Group(),M=(w,h,d,c,y)=>{
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));
+  m.position.y=y;return m;
+ };
+ const b=M(.8,1.1,.5,[0xe53935,0xfb8c00,0x8e24aa,0x00897b][i%4],1),h=M(.5,.5,.5,0xffd54f,1.8),l=M(.7,.6,.4,0x37474f,.3);
+ b.castShadow=h.castShadow=l.castShadow=true;g.add(b,h,l);
+ const am=(w,hh,d,c,x,y,z)=>{const m=M(w,hh,d,c,y);m.position.x=x;m.position.z=z;m.castShadow=true;g.add(m)};
+ am(.2,.2,.5,0x37474f,.35,1.25,.2);am(.18,.18,.18,0xffd54f,.35,1.25,.5);am(.1,.14,.6,0x263238,.35,1.28,.75);am(.2,.2,.4,0x37474f,-.35,1.1,.1);am(.08,.08,.04,0x111111,.12,1.85,.26);am(.08,.08,.04,0x111111,-.12,1.85,.26);
+ rS.add(g);
+ const o={g:g,hp:100,t:Math.random(),dir:1,meshes:[b,h,l],down:0,s:1.2};
+ b.userData.bot=h.userData.bot=l.userData.bot=o;rRespawn(o);return o;
+}
+function rRespawn(o){
+ if(!o||!o.g)return;
+ o.hp=100;o.down=0;o.g.visible=!o.off;
+ let x=0,z=0,guard=0;
+ do{x=(Math.random()-.5)*50;z=(Math.random()-.5)*50;guard++}while(Math.hypot(x-rPx,z-rPz)<15&&guard<40);
+ o.g.position.set(x,0,z);
+}
+function rInit(){
+ if(!hasThree||r3||!rv)return;
+ try{
+  r3=new THREE.WebGLRenderer({antialias:true});
+  r3.setPixelRatio(Math.min(devicePixelRatio,2));
+  r3.shadowMap.enabled=true;
+  r3.shadowMap.type=THREE.PCFSoftShadowMap;
+  r3.toneMapping=THREE.ACESFilmicToneMapping;
+  r3.toneMappingExposure=1.18;
+
+  rS=new THREE.Scene();
+  {const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#2c68c4');gr.addColorStop(.55,'#8ec9ff');gr.addColorStop(1,'#e8f4ff');x.fillStyle=gr;x.fillRect(0,0,2,256);rS.background=new THREE.CanvasTexture(c)}
+  rS.fog=new THREE.Fog(0xcfe6ff,35,95);
+
+  rC=new THREE.PerspectiveCamera(75,1,.1,150);rS.add(rC);
+  rS.add(new THREE.HemisphereLight(0xffffff,0x667799,.98));
+  const d=new THREE.DirectionalLight(0xfff2dd,.9);d.position.set(14,30,10);d.castShadow=true;d.shadow.mapSize.set(2048,2048);const sc=d.shadow.camera;sc.left=-34;sc.right=34;sc.top=34;sc.bottom=-34;sc.near=1;sc.far=80;d.shadow.bias=-.0005;rS.add(d);
+
+  const tc=document.createElement('canvas');tc.width=tc.height=128;const tx=tc.getContext('2d');tx.fillStyle='#a9b6c4';tx.fillRect(0,0,128,128);tx.fillStyle='#98a6b6';tx.fillRect(0,0,64,64);tx.fillRect(64,64,64,64);tx.strokeStyle='rgba(0,0,0,.2)';tx.lineWidth=2;tx.strokeRect(0,0,128,128);
+  const tt=new THREE.CanvasTexture(tc);tt.wrapS=tt.wrapT=THREE.RepeatWrapping;tt.repeat.set(15,15);tt.anisotropy=8;
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshLambertMaterial({map:tt}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;rS.add(fl);
+
+  const box=(x,z,w,dd,h,c)=>{
+   const geo=new THREE.BoxGeometry(w,h,dd);
+   const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c}));
+   m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;
+   m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.35})));
+   rS.add(m);rBoxes.push({x:x,z:z,w:w,d:dd});rCov.push(m);
+  };
+  [[0,-29.5,60,1,4,0x5c6bc0],[0,29.5,60,1,4,0x5c6bc0],[-29.5,0,1,60,4,0x5c6bc0],[29.5,0,1,60,4,0x5c6bc0],[-8,-6,6,2,2.5,0xff7043],[8,-6,2,6,2.5,0x26a69a],[0,0,4,4,3,0xab47bc],[-14,8,2,8,2.5,0xffca28],[14,8,8,2,2.5,0x42a5f5],[-6,16,5,2,2.5,0x26a69a],[7,18,2,5,2.5,0xff7043],[-18,-16,5,5,3,0x42a5f5],[18,-16,5,5,3,0xffca28]].forEach(a=>box(...a));
+
+  const gun=new THREE.Mesh(new THREE.BoxGeometry(.12,.14,.7),new THREE.MeshLambertMaterial({color:0x37474f})),hold=new THREE.Group(),hp=(w,h,d,c,x,y,z,rx,ry)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);hold.add(m)};
+  hold.add(gun);hp(.08,.18,.1,0x263238,0,-.14,.18);
+  hp(.11,.11,.14,0xffd54f,0,-.12,.2);hp(.1,.1,.55,0x2196f3,.1,-.22,.5,.3,.4);
+  hp(.1,.1,.12,0xffd54f,0,-.1,-.15);hp(.1,.1,.5,0x2196f3,-.12,-.2,.12,.3,-.43);
+  hold.position.set(.3,-.28,-.6);rC.add(hold);rC.userData.gun=hold;rC.userData.gm=gun;
+
+  const fm=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:0xffcc33}));fm.position.set(0,0,-.5);fm.visible=false;hold.add(fm);rC.userData.fl=fm;
+  const fp=new THREE.PointLight(0xffaa33,0,6);fp.position.set(0,0,-.8);hold.add(fp);rC.userData.fp=fp;
+
+  for(let i=0;i<6;i++)rBots.push(rMakeBot(i));
+
+  const cv=r3.domElement;cv.style.cssText='position:absolute;inset:0;width:100%;height:100%';rv.prepend(cv);
+  cv.addEventListener('mousedown',()=>{rk.mouse=true;if(document.pointerLockElement!==cv&&cv.requestPointerLock){try{cv.requestPointerLock()}catch(e){}}rFire()});
+  addEventListener('mouseup',()=>rk.mouse=false);
+  const lk={};cv.style.touchAction='none';
+  cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){e.preventDefault();lk[e.pointerId]=[e.clientX,e.clientY]}});
+  cv.addEventListener('pointermove',e=>{const l=lk[e.pointerId];if(l&&e.pointerType==='touch'){rYaw-=(e.clientX-l[0])*.006;rPitch=Math.max(-1.4,Math.min(1.4,rPitch-(e.clientY-l[1])*.006));l[0]=e.clientX;l[1]=e.clientY}});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>{delete lk[e.pointerId]}));
+  addEventListener('mousemove',e=>{if(document.pointerLockElement===cv){rYaw-=e.movementX*.0025;rPitch=Math.max(-1.4,Math.min(1.4,rPitch-e.movementY*.0025))}});
+ }catch(e){r3=null;rS=null;rC=null}
+}
+function rSize(){
+ if(!r3||!rC)return;
+ try{r3.setSize(innerWidth,innerHeight,false);rC.aspect=innerWidth/innerHeight;rC.updateProjectionMatrix()}catch(e){}
+}
+function rHud(){
+ const k=$g('rvk'),d=$g('rvd'),t=$g('rvt'),hp=$g('rvhp');
+ if(k)k.textContent=rKills;
+ if(d)d.textContent=rDeaths;
+ if(t)t.textContent=Math.floor(rTime/60)+':'+String(Math.max(0,rTime%60)).padStart(2,'0');
+ if(hp)hp.style.width=Math.max(0,rHP)+'%';
+}
+function rMsg(t){
+ const e=$g('rvmsg');if(!e)return;
+ e.textContent=t;e.style.opacity=1;clearTimeout(rMsg.h);rMsg.h=setTimeout(()=>{e.style.opacity=0},1200);
+}
+function rFlash(){
+ const e=$g('rvflash');if(!e)return;
+ e.style.opacity=.55;clearTimeout(rFlash.h);rFlash.h=setTimeout(()=>{e.style.opacity=0},110);
+}
+function rEnd(t){
+ rOver=true;
+ if(document.exitPointerLock){try{document.exitPointerLock()}catch(e){}}
+ const r=$g('rvres');
+ if(r){
+  r.innerHTML=t+'<br>たおした '+rKills+' やられた '+rDeaths+'<br><button id="rvre">もう一度</button> <button id="rvcf">せってい</button>';
+  r.style.display='flex';
+  const re=$g('rvre');if(re)re.onclick=startRivals;
+  const cf=$g('rvcf');if(cf)cf.onclick=openRivals;
+ }
+}
+function rFire(){
+ const now=performance.now();
+ if(!rRun||rDead||rOver||now-rShot<rW().rate)return;
+ rShot=now;rSnd(rW().snd);
+ if(rC&&rC.userData&&rC.userData.gun)rC.userData.gun.position.z=-.45;
+ const w=rW();
+ if(!rRay||!rC)return;
+ const tg=rBots.filter(b=>b.down===0&&!b.off).flatMap(b=>b.meshes).concat(rCov);
+ for(let i=0;i<w.pel;i++){
+  rRay.setFromCamera({x:(Math.random()-.5)*w.spr,y:(Math.random()-.5)*w.spr},rC);
+  const hit=rRay.intersectObjects(tg)[0];rFxShot(hit);
+  if(hit&&hit.object&&hit.object.userData&&hit.object.userData.bot){
+   const o=hit.object.userData.bot,hs=hit.object===o.meshes[1];
+   if(o.down>0)continue;
+   o.hp-=hs?100:w.dmg;rSnd('hit');
+   if(o.hp<=0){
+    o.down=2;o.g.visible=false;rKills++;rHud();rSnd('kill');
+    rFx.push(...makeBurst(rS,{x:o.g.position.x,y:1.1,z:o.g.position.z},hs?0xffeb3b:0xff5252,26,1.4,.75));
+    rMsg(hs?'ヘッドショット！':'ライバルをたおした！');
+    if(rKills>=10&&!rOver)rEnd('ROUND WON！');
+   }
+  }
+ }
+}
+function botStep(o,dt){
+ if(!o||o.off||!o.g)return;
+ if(o.down>0){o.down-=dt;if(o.down<=0)rRespawn(o);return}
+ const p=o.g.position,dx=rPx-p.x,dz=rPz-p.z,dist=Math.hypot(dx,dz)||1;
+ o.t-=dt;if(o.t<=0){o.t=1+Math.random()*1.5;o.dir=Math.random()<.5?1:-1}
+ const tw=dist>12?1:(dist<7?-.6:0),sp=rD().sp*dt;
+ const q=rCol(p.x+(dx/dist*tw-dz/dist*o.dir*.7)*sp,p.z+(dz/dist*tw+dx/dist*o.dir*.7)*sp,.5);p.x=q[0];p.z=q[1];
+ o.g.rotation.y=Math.atan2(dx,dz);
+ o.s-=dt;
+ if(o.s<=0){
+  o.s=rD().fi*(1+Math.random());
+  if(!rDead&&dist<28&&rRay){
+   rRay.set(new THREE.Vector3(p.x,1.5,p.z),new THREE.Vector3(dx,0,dz).normalize());
+   const h=rRay.intersectObjects(rCov)[0];
+   if((!h||h.distance>dist)&&Math.random()<rD().acc){
+    rHP-=rD().dmg;rFlash();rSnd('hurt');
+    rFx.push(...makeBurst(rS,{x:rPx,y:1.2,z:rPz},0xff1744,10,.8,.35));
+    if(rHP<=0){
+     rDead=2;rDeaths++;
+     rFx.push(...makeBurst(rS,{x:rPx,y:1.1,z:rPz},0xff5252,24,1.35,.7));
+     rMsg('やられた！');
+    }
+    rHud();
+   }
+  }
+ }
+}
+function rLoop(now){
+ if(!rRun)return;
+ rAnim=requestAnimationFrame(rLoop);
+ const tNow=typeof now==='number'?now:performance.now();
+ const dt=Math.min(Math.max(0,(tNow-rLast)/1000),.05);
+ rLast=tNow;
+ if(!rOver){
+  if(rk.arrowleft)rYaw+=2*dt;if(rk.arrowright)rYaw-=2*dt;
+  if(rk.arrowup)rPitch=Math.min(1.4,rPitch+1.5*dt);if(rk.arrowdown)rPitch=Math.max(-1.4,rPitch-1.5*dt);
+  if(rDead){rDead-=dt;if(rDead<=0){rDead=0;rHP=100;rPx=0;rPz=24;rHud()}}
+  else{
+   const f=Math.max(-1,Math.min(1,(rk.w?1:0)-(rk.s?1:0)+rJ.y)),s=Math.max(-1,Math.min(1,(rk.d?1:0)-(rk.a?1:0)+rJ.x)),sp=8*dt*(rk.shift?1.5:1);
+   const q=rCol(rPx+(-Math.sin(rYaw)*f+Math.cos(rYaw)*s)*sp,rPz+(-Math.cos(rYaw)*f-Math.sin(rYaw)*s)*sp,.4);rPx=q[0];rPz=q[1];
+   if(rk[' ']||rk.f||rk.mouse)rFire();
+  }
+  rTick+=dt;if(rTick>=1){rTick-=1;rTime--;rHud();if(rTime<=0)rEnd(rKills>rDeaths?'ROUND WON！':'ROUND LOST')}
+  rBots.forEach(o=>botStep(o,dt));
+ }
+ if(rC){
+  rC.position.set(rPx,rDead?.6:1.6,rPz);rC.rotation.set(rPitch,rYaw,0,'YXZ');
+  const g=rC.userData&&rC.userData.gun;
+  if(g)g.position.z+=(-.6-g.position.z)*Math.min(1,dt*12);
+ }
+ for(let i=rFx.length-1;i>=0;i--){
+  const e=rFx[i];
+  if(!e||!e.o){rFx.splice(i,1);continue}
+  e.t-=dt;
+  try{
+   if(e.ring){
+    const pr=1-Math.max(0,e.t/(e.maxLife||.4));
+    const sc=1+pr*9;
+    e.o.scale.set(sc,sc,1);
+    e.o.material.opacity=Math.max(0,.85*(1-pr));
+   }else{
+    if(e.v){e.v.y-=(e.grav||9)*dt;e.o.position.addScaledVector(e.v,dt)}
+    if(e.rv){e.o.rotation.x+=e.rv.x*dt;e.o.rotation.y+=e.rv.y*dt;e.o.rotation.z+=e.rv.z*dt}
+    if(e.line&&e.o.material)e.o.material.opacity=Math.max(0,e.t/.07);
+   }
+  }catch(err){}
+  if(e.t<=0){
+   try{if(rS)rS.remove(e.o);if(e.o.geometry)e.o.geometry.dispose();if(e.o.material)e.o.material.dispose()}catch(err){}
+   rFx.splice(i,1);
+  }
+ }
+ if(r3&&rS&&rC){try{r3.render(rS,rC)}catch(e){}}
+}
+function startRivals(){
+ if(!rv)return;
+ closeAllMinis();
+ rv.style.display='block';rInit();rSize();
+ rHP=100;rKills=0;rDeaths=0;rTime=90;rTick=0;rDead=0;rOver=false;rPx=0;rPz=24;rYaw=0;rPitch=0;
+ rBots.forEach((o,i)=>{o.off=i>=rN;rRespawn(o);o.s=rD().fi});
+ const rRes=$g('rvres'),rSet=$g('rvset');
+ if(rRes)rRes.style.display='none';if(rSet)rSet.style.display='none';
+ rSetW(0);rHud();
+ cancelAnimationFrame(rAnim);rRun=true;rLast=performance.now();rAnim=requestAnimationFrame(rLoop);
+}
+
+const RW=[{n:'ライフル',dmg:34,rate:160,pel:1,spr:.02,snd:'shot',col:0x37474f,sx:1,sy:1,sz:1,fov:75},{n:'ショットガン',dmg:20,rate:750,pel:8,spr:.14,snd:'shot2',col:0x8d6e63,sx:1.6,sy:1.2,sz:.8,fov:75},{n:'スナイパー',dmg:100,rate:1100,pel:1,spr:0,snd:'snip',col:0x263238,sx:.8,sy:.8,sz:1.5,fov:35}];
+const RD=[{sp:2.5,fi:1.5,acc:.2,dmg:8},{sp:3.2,fi:1,acc:.4,dmg:12},{sp:4,fi:.65,acc:.6,dmg:16}],rJ={x:0,y:0};
+let rN=4,rLv=1,rWi=0,rMute=false,aC;
+function rW(){return RW[rWi]||RW[0]}
+function rD(){return RD[rLv]||RD[1]}
+function rSetW(i){
+ rWi=((i%RW.length)+RW.length)%RW.length;
+ const w=RW[rWi];
+ if(rC&&rC.userData&&rC.userData.gm){
+  const g=rC.userData.gm;
+  g.material.color.setHex(w.col);g.scale.set(w.sx,w.sy,w.sz);
+  rC.fov=w.fov;rC.updateProjectionMatrix();
+ }
+ const rwEl=$g('rvw');if(rwEl)rwEl.textContent='🔫 '+w.n;
+}
+function rSnd(t){
+ if(rMute)return;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  aC=aC||new AC();
+  if(aC.state==='suspended')aC.resume();
+  const P={shot:['square',200,60,.12,.15],shot2:['sawtooth',140,40,.25,.3],snip:['square',320,50,.35,.35],hit:['triangle',700,350,.08,.12],kill:['sine',500,1000,.2,.2],hurt:['sawtooth',160,70,.15,.2]}[t];
+  if(!P)return;
+  const o=aC.createOscillator(),g=aC.createGain(),n=aC.currentTime;
+  o.type=P[0];o.frequency.setValueAtTime(P[1],n);o.frequency.exponentialRampToValueAtTime(Math.max(20,P[2]),n+P[3]);
+  g.gain.setValueAtTime(P[4],n);g.gain.exponentialRampToValueAtTime(.001,n+P[3]);
+  o.connect(g);g.connect(aC.destination);o.start(n);o.stop(n+P[3]);
+ }catch(e){}
+}
+const sndBtn=$g('rvsnd');
+if(sndBtn)sndBtn.onclick=()=>{rMute=!rMute;sndBtn.textContent=rMute?'🔇':'🔊'};
+document.querySelectorAll('#rvset .ch').forEach(c=>{
+ c.onclick=()=>{
+  document.querySelectorAll('#rvset .ch[data-g="'+c.dataset.g+'"]').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');
+  if(c.dataset.g==='n')rN=+c.dataset.v;else rLv=+c.dataset.v;
+ };
+});
+const rvGo=$g('rvgo');if(rvGo)rvGo.onclick=startRivals;
+function openRivals(){
+ if(!rv)return;
+ closeAllMinis();
+ rRun=false;cancelAnimationFrame(rAnim);rAnim=0;
+ rv.style.display='block';rInit();rSize();
+ const rRes=$g('rvres'),rSet=$g('rvset');
+ if(rRes)rRes.style.display='none';if(rSet)rSet.style.display='flex';
+ if(rC){rC.position.set(0,1.6,24);rC.rotation.set(0,0,0)}
+ if(r3&&rS&&rC){try{r3.render(rS,rC)}catch(e){}}
+}
+const jy=$g('rvjoy'),kn=$g('rvknob');let jid=null;
+function jMove(e){
+ if(!jy||!kn)return;
+ const r=jy.getBoundingClientRect(),R=r.width/2||60;
+ let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);
+ const m=Math.hypot(dx,dy);if(m>R){dx*=R/m;dy*=R/m}
+ kn.style.transform='translate('+dx+'px,'+dy+'px)';rJ.x=dx/R;rJ.y=-dy/R;
+}
+function jEnd(){jid=null;if(kn)kn.style.transform='';rJ.x=rJ.y=0}
+if(jy){
+ jy.addEventListener('pointerdown',e=>{jid=e.pointerId;try{jy.setPointerCapture(e.pointerId)}catch(err){}jMove(e)});
+ jy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jMove(e)});
+ ['pointerup','pointercancel'].forEach(t=>jy.addEventListener(t,jEnd));
+}
+const fb=$g('rvfire');
+if(fb){
+ fb.addEventListener('pointerdown',e=>{e.preventDefault();rk.mouse=true;rFire()});
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>fb.addEventListener(t,()=>{rk.mouse=false}));
+}
+const swBtn=$g('rvsw');if(swBtn)swBtn.onclick=()=>rSetW((rWi+1)%RW.length);
+
+function rFxShot(hit){
+ if(!rS||!rC||!rRay)return;
+ try{
+  const a=new THREE.Vector3();
+  if(rC.userData&&rC.userData.fl)rC.userData.fl.getWorldPosition(a);
+  const b=hit&&hit.point?hit.point.clone():rRay.ray.at(60,new THREE.Vector3());
+  const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:0xfff2a8,transparent:true,opacity:.9}));
+  rS.add(ln);rFx.push({o:ln,t:.07,line:1});
+  if(hit&&hit.point){
+   const red=!!(hit.object&&hit.object.userData&&hit.object.userData.bot);
+   rFx.push(...makeBurst(rS,hit.point,red?0xff3b30:0xd7dde4,red?10:6,red?1.0:.7,.42));
+  }
+  const f=rC.userData&&rC.userData.fl,fp=rC.userData&&rC.userData.fp;
+  if(f)f.visible=true;if(fp)fp.intensity=2.4;
+  clearTimeout(rFxShot._h);
+  rFxShot._h=setTimeout(()=>{if(f)f.visible=false;if(fp)fp.intensity=0},50);
+ }catch(e){}
+}
+function closeRivals(){
+ rRun=false;rk.mouse=false;jEnd();
+ const rSet=$g('rvset');if(rSet)rSet.style.display='none';
+ cancelAnimationFrame(rAnim);rAnim=0;
+ if(document.exitPointerLock){try{document.exitPointerLock()}catch(e){}}
+ if(rv)rv.style.display='none';
+}
+const rvBack=$g('rvback');if(rvBack)rvBack.onclick=closeRivals;
+addEventListener('resize',()=>{if(rRun)rSize()});
+addEventListener('keydown',e=>{
+ if(!e||typeof e.key!=='string')return;
+ if(rRun){
+  rk[e.key.toLowerCase()]=true;
+  if(e.key===' ')e.preventDefault();
+  if(/^[1-3]$/.test(e.key))rSetW(+e.key-1);
+ }
+});
+addEventListener('keyup',e=>{
+ if(!e||typeof e.key!=='string')return;
+ rk[e.key.toLowerCase()]=false;
+});
+
+// =========================================================================
+// 3Dミニゲーム4: たまごキャッチラッシュ 3D (Three.js 3D空間)
+// =========================================================================
+let eggSc=0,eggTm=30,eggBs=0,eggX=0,eggItems=[],eggAnim=0,eggLast=0,eggSpawnAcc=0,eggSecAcc=0,eggActive=false;
+let e3,eS,eC,eBasket,eBursts=[];
+try{eggBs=+localStorage.getItem('eggBest')||0}catch(e){}
+
+function eSize(){
+ const v=$g('egg3dView');
+ if(!v||!e3||!eC)return;
+ const w=v.clientWidth||innerWidth,h=v.clientHeight||innerHeight;
+ if(!w||!h)return;
+ try{e3.setSize(w,h,false);eC.aspect=w/h;eC.updateProjectionMatrix()}catch(err){}
+}
+function eInit(){
+ if(!hasThree||e3)return;
+ const v=$g('egg3dView');if(!v)return;
+ try{
+  e3=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  e3.setPixelRatio(Math.min(devicePixelRatio,2));
+  e3.shadowMap.enabled=true;
+  eS=new THREE.Scene();
+  eC=new THREE.PerspectiveCamera(52,(v.clientWidth||innerWidth)/(v.clientHeight||innerHeight),.1,120);
+  eC.position.set(0,6.5,13);
+  eC.lookAt(0,2.2,0);
+  eS.add(new THREE.HemisphereLight(0xffffff,0x66aa55,1.0));
+  const dl=new THREE.DirectionalLight(0xfff8e7,.85);
+  dl.position.set(6,14,10);dl.castShadow=true;eS.add(dl);
+
+  const groundM=new THREE.Mesh(new THREE.BoxGeometry(22,.8,12),new THREE.MeshLambertMaterial({color:0x56b847}));
+  groundM.position.set(0,-.4,0);groundM.receiveShadow=true;eS.add(groundM);
+
+  eBasket=new THREE.Group();
+  const baseM=new THREE.Mesh(new THREE.BoxGeometry(2.6,.9,1.8),new THREE.MeshLambertMaterial({color:0xc87528}));
+  baseM.position.y=.45;baseM.castShadow=true;eBasket.add(baseM);
+  const rimM=new THREE.Mesh(new THREE.BoxGeometry(2.85,.25,2.05),new THREE.MeshLambertMaterial({color:0xffd580}));
+  rimM.position.y=.95;rimM.castShadow=true;eBasket.add(rimM);
+  eS.add(eBasket);
+
+  e3.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+  v.appendChild(e3.domElement);
+ }catch(err){e3=null;eS=null;eC=null;eBasket=null}
+ eSize();
+}
+function eggUpd(){
+ const a=$g('eggSc'),b=$g('eggTm'),c=$g('eggBs');
+ if(a)a.textContent=eggSc;if(b)b.textContent=eggTm;if(c)c.textContent=eggBs;
+}
+function eggClearItems(){
+ eggItems.forEach(it=>{
+  try{if(eS&&it.mesh){eS.remove(it.mesh);if(it.mesh.geometry)it.mesh.geometry.dispose();if(it.mesh.material)it.mesh.material.dispose()}}catch(e){}
+ });
+ eggItems=[];
+ if(eS&&eBursts.length){
+  eBursts.forEach(b=>{try{if(b.o){eS.remove(b.o);if(b.o.geometry)b.o.geometry.dispose();if(b.o.material)b.o.material.dispose()}}catch(e){}});
+  eBursts=[];
+ }
+}
+function eggMoveToClientX(cx){
+ const v=$g('egg3dView');if(!v)return;
+ const r=v.getBoundingClientRect();
+ if(!r.width)return;
+ const nx=((cx-r.left)/r.width)*2-1;
+ eggX=Math.max(-7.5,Math.min(7.5,nx*7.5));
+ if(eBasket)eBasket.position.x=eggX;
+}
+const eggStEl=$g('eggStage');
+if(eggStEl){
+ eggStEl.addEventListener('pointerdown',e=>{if(eggActive)eggMoveToClientX(e.clientX)});
+ eggStEl.addEventListener('pointermove',e=>{if(eggActive&&(e.buttons||e.pointerType==='touch'))eggMoveToClientX(e.clientX)});
+}
+addEventListener('resize',()=>{const g=$g('eggGame');if(g&&g.style.display==='flex')eSize()});
+
+function eggLoop(now){
+ if(!eggActive)return;
+ eggAnim=requestAnimationFrame(eggLoop);
+ const tNow=typeof now==='number'?now:performance.now();
+ const dt=Math.min(Math.max(0,(tNow-eggLast)/1000),.05);
+ eggLast=tNow;
+
+ if(keys['a']||keys['arrowleft'])eggX=Math.max(-7.5,eggX-9.5*dt);
+ if(keys['d']||keys['arrowright'])eggX=Math.min(7.5,eggX+9.5*dt);
+ if(eBasket)eBasket.position.x=eggX;
+
+ eggSpawnAcc+=dt;
+ if(eggSpawnAcc>=.55){
+  eggSpawnAcc=0;
+  const gold=Math.random()<.18;
+  const px=(Math.random()-.5)*14;
+  const py=10.5;
+  let mesh=null;
+  if(hasThree&&eS){
+   mesh=new THREE.Mesh(
+    gold?new THREE.OctahedronGeometry(.55,0):new THREE.SphereGeometry(.48,14,12),
+    new THREE.MeshLambertMaterial({color:gold?0x00e5ff:0xfff9e6})
+   );
+   if(!gold)mesh.scale.set(.85,1.22,.85);
+   mesh.position.set(px,py,0);
+   mesh.castShadow=true;
+   eS.add(mesh);
+  }
+  eggItems.push({mesh,x:px,y:py,vy:6.8+Math.random()*3.5,gold});
+ }
+
+ for(let i=eggItems.length-1;i>=0;i--){
+  const it=eggItems[i];
+  it.y-=it.vy*dt;
+  if(it.mesh){it.mesh.position.y=it.y;it.mesh.rotation.y+=2.8*dt;it.mesh.rotation.x+=1.6*dt}
+  if(it.y<=1.3&&it.y>=.1&&Math.abs(it.x-eggX)<1.65){
+   eggSc+=it.gold?5:1;
+   eggUpd();
+   if(hasThree&&eS)eBursts.push(...makeBurst(eS,{x:it.x,y:1.1,z:0},it.gold?0x00e5ff:0xffd600,it.gold?22:12,1.1,.48));
+   try{if(eS&&it.mesh){eS.remove(it.mesh);it.mesh.geometry.dispose();it.mesh.material.dispose()}}catch(e){}
+   eggItems.splice(i,1);
+   continue;
+  }
+  if(it.y<-1.5){
+   try{if(eS&&it.mesh){eS.remove(it.mesh);it.mesh.geometry.dispose();it.mesh.material.dispose()}}catch(e){}
+   eggItems.splice(i,1);
+  }
+ }
+
+ if(hasThree&&eS)stepBursts(eBursts,eS,dt);
+ if(e3&&eS&&eC){try{e3.render(eS,eC)}catch(e){}}
+
+ eggSecAcc+=dt;
+ if(eggSecAcc>=1){
+  eggSecAcc-=1;eggTm--;eggUpd();
+  if(eggTm<=0){
+   eggActive=false;cancelAnimationFrame(eggAnim);eggAnim=0;eggClearItems();
+   if(eggSc>eggBs){eggBs=eggSc;try{localStorage.setItem('eggBest',eggBs)}catch(e){}}
+   eggUpd();
+   const res=$g('eggRes');
+   if(res){
+    res.innerHTML='終了！<br>キャッチ '+eggSc+'<br><button id="eggRe">もう一度</button>';
+    res.style.display='flex';
+    const re=$g('eggRe');if(re)re.onclick=startEggGame;
+   }
+  }
+ }
+}
+function closeEggGame(){
+ eggActive=false;cancelAnimationFrame(eggAnim);eggAnim=0;eggClearItems();
+ const g=$g('eggGame');if(g)g.style.display='none';
+}
+const eggBackBtn=$g('eggBack');if(eggBackBtn)eggBackBtn.onclick=closeEggGame;
+function startEggGame(){
+ closeAllMinis();
+ const g=$g('eggGame'),res=$g('eggRes');
+ if(g)g.style.display='flex';
+ if(res)res.style.display='none';
+ eInit();eSize();eggClearItems();
+ eggSc=0;eggTm=30;eggX=0;eggSpawnAcc=0;eggSecAcc=0;eggActive=true;
+ if(eBasket)eBasket.position.x=0;
+ eggUpd();
+ eggLast=performance.now();
+ eggAnim=requestAnimationFrame(eggLoop);
+}
+
+// =========================================================================
+// 3Dミニゲーム5: カラーパネル連打 3D (Three.js 3D空間 + Raycaster)
+// =========================================================================
+let tapSc=0,tapCb=0,tapTm=25,tapBs=0,tapLit=-1,tapGold=false,tapTimer=null,tapActive=false;
+let t3,tS,tC,tPads=[],tAnim=0,tLast=0,tBursts=[];
+const tRay=hasThree?new THREE.Raycaster():null;
+try{tapBs=+localStorage.getItem('tapBest')||0}catch(e){}
+
+function tSize(){
+ const v=$g('tap3dView');
+ if(!v||!t3||!tC)return;
+ const w=v.clientWidth||innerWidth,h=v.clientHeight||innerHeight;
+ if(!w||!h)return;
+ try{t3.setSize(w,h,false);tC.aspect=w/h;tC.updateProjectionMatrix()}catch(err){}
+}
+function tInit(){
+ if(!hasThree||t3)return;
+ const v=$g('tap3dView');if(!v)return;
+ try{
+  t3=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  t3.setPixelRatio(Math.min(devicePixelRatio,2));
+  t3.shadowMap.enabled=true;
+  tS=new THREE.Scene();
+  tC=new THREE.PerspectiveCamera(48,(v.clientWidth||innerWidth)/(v.clientHeight||innerHeight),.1,120);
+  tC.position.set(0,8.2,8.5);
+  tC.lookAt(0,0,0);
+  tS.add(new THREE.HemisphereLight(0xffffff,0x445588,1.0));
+  const dl=new THREE.DirectionalLight(0xfff5e0,.9);
+  dl.position.set(5,12,6);dl.castShadow=true;tS.add(dl);
+
+  const board=new THREE.Mesh(new THREE.BoxGeometry(8.4,.4,8.4),new THREE.MeshLambertMaterial({color:0x1e293b}));
+  board.position.y=-.35;board.receiveShadow=true;tS.add(board);
+
+  tPads=[];
+  for(let i=0;i<9;i++){
+   const row=Math.floor(i/3)-1;
+   const col=(i%3)-1;
+   const geo=new THREE.BoxGeometry(2.2,.6,2.2);
+   const mat=new THREE.MeshLambertMaterial({color:0x475569});
+   const mesh=new THREE.Mesh(geo,mat);
+   mesh.position.set(col*2.55,0,row*2.55);
+   mesh.castShadow=true;mesh.receiveShadow=true;
+   mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.28})));
+   mesh.userData={idx:i};
+   tS.add(mesh);
+   tPads.push(mesh);
+  }
+
+  t3.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+  t3.domElement.addEventListener('pointerdown',tPick);
+  v.appendChild(t3.domElement);
+ }catch(err){t3=null;tS=null;tC=null;tPads=[]}
+ tSize();
+}
+function tapUpd(){
+ const a=$g('tapSc'),b=$g('tapCb'),c=$g('tapTm'),d=$g('tapBs');
+ if(a)a.textContent=tapSc;if(b)b.textContent=tapCb;if(c)c.textContent=tapTm;if(d)d.textContent=tapBs;
+}
+function tapPickNext(){
+ tPads.forEach(pMesh=>{
+  pMesh.material.color.setHex(0x475569);
+  pMesh.position.y=0;
+ });
+ if(!tPads.length)return;
+ tapLit=Math.floor(Math.random()*tPads.length);
+ tapGold=Math.random()<.2;
+ const target=tPads[tapLit];
+ if(target){
+  target.material.color.setHex(tapGold?0x00e5ff:0xffab00);
+  target.position.y=.35;
+ }
+}
+function tPick(e){
+ if(!tapActive||!t3||!tC||!tRay||!tPads.length)return;
+ const r=t3.domElement.getBoundingClientRect();
+ if(!r.width||!r.height)return;
+ tRay.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},tC);
+ const hit=tRay.intersectObjects(tPads,false)[0];
+ if(!hit)return;
+ const idx=hit.object.userData&&hit.object.userData.idx;
+ if(typeof idx!=='number')return;
+ if(idx===tapLit){
+  tapCb++;
+  const bonus=tapGold?5:1;
+  tapSc+=bonus+(tapCb>=5?1:0);
+  tBursts.push(...makeBurst(tS,{x:hit.object.position.x,y:.7,z:hit.object.position.z},tapGold?0x00e5ff:0xffab00,tapGold?24:14,1.2,.45));
+  tapUpd();tapPickNext();
+ }else{
+  tapCb=0;
+  tapSc=Math.max(0,tapSc-1);
+  tBursts.push(...makeBurst(tS,{x:hit.object.position.x,y:.6,z:hit.object.position.z},0xff5252,10,.8,.35));
+  tapUpd();
+ }
+}
+function tLoop(now){
+ if(!tapActive)return;
+ tAnim=requestAnimationFrame(tLoop);
+ const tNow=typeof now==='number'?now:performance.now();
+ const dt=Math.min(Math.max(0,(tNow-tLast)/1000),.05);
+ tLast=tNow;
+ if(hasThree&&tS)stepBursts(tBursts,tS,dt);
+ if(t3&&tS&&tC){try{t3.render(tS,tC)}catch(e){}}
+}
+addEventListener('resize',()=>{const g=$g('tapGame');if(g&&g.style.display==='flex')tSize()});
+
+function closeTapGame(){
+ tapActive=false;clearInterval(tapTimer);tapTimer=null;cancelAnimationFrame(tAnim);tAnim=0;
+ const g=$g('tapGame');if(g)g.style.display='none';
+}
+const tapBackBtn=$g('tapBack');if(tapBackBtn)tapBackBtn.onclick=closeTapGame;
+function startTapGame(){
+ closeAllMinis();
+ const g=$g('tapGame'),res=$g('tapRes');
+ if(g)g.style.display='flex';
+ if(res)res.style.display='none';
+ tInit();tSize();
+ clearInterval(tapTimer);
+ tapSc=0;tapCb=0;tapTm=25;tapActive=true;
+ tapUpd();tapPickNext();
+ tLast=performance.now();
+ tAnim=requestAnimationFrame(tLoop);
+ tapTimer=setInterval(()=>{
+  tapTm--;tapUpd();
+  if(tapTm<=0){
+   tapActive=false;clearInterval(tapTimer);tapTimer=null;cancelAnimationFrame(tAnim);tAnim=0;
+   if(tapSc>tapBs){tapBs=tapSc;try{localStorage.setItem('tapBest',tapBs)}catch(e){}}
+   tapUpd();
+   if(res){
+    res.innerHTML='終了！<br>スコア '+tapSc+'<br><button id="tapRe">もう一度</button>';
+    res.style.display='flex';
+    const re=$g('tapRe');if(re)re.onclick=startTapGame;
+   }
+  }
+ },1000);
+}
+
+// =========================================================================
+// 3Dミニゲーム6: メテオ回避サバイバル 3D (Three.js 3D空間)
+// =========================================================================
+let metSc=0,metTm=30,metBs=0,metX=0,metRocks=[],metAnim=0,metLast=0,metSpawnAcc=0,metSecAcc=0,metActive=false;
+let mt3,mtS,mtC,mtShip,mtBursts=[];
+try{metBs=+localStorage.getItem('metBest')||0}catch(e){}
+
+function mtSize(){
+ const v=$g('met3dView');
+ if(!v||!mt3||!mtC)return;
+ const w=v.clientWidth||innerWidth,h=v.clientHeight||innerHeight;
+ if(!w||!h)return;
+ try{mt3.setSize(w,h,false);mtC.aspect=w/h;mtC.updateProjectionMatrix()}catch(err){}
+}
+function mtInit(){
+ if(!hasThree||mt3)return;
+ const v=$g('met3dView');if(!v)return;
+ try{
+  mt3=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  mt3.setPixelRatio(Math.min(devicePixelRatio,2));
+  mt3.shadowMap.enabled=true;
+  mtS=new THREE.Scene();
+  mtC=new THREE.PerspectiveCamera(55,(v.clientWidth||innerWidth)/(v.clientHeight||innerHeight),.1,140);
+  mtC.position.set(0,7.5,14);
+  mtC.lookAt(0,2.5,0);
+  mtS.add(new THREE.HemisphereLight(0xaaccff,0x334466,1.0));
+  const dl=new THREE.DirectionalLight(0xffffff,.95);
+  dl.position.set(8,16,10);dl.castShadow=true;mtS.add(dl);
+
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(22,.6,10),new THREE.MeshLambertMaterial({color:0x1e293b}));
+  deck.position.set(0,-.5,0);deck.receiveShadow=true;mtS.add(deck);
+
+  mtShip=new THREE.Group();
+  const bodyM=new THREE.Mesh(new THREE.ConeGeometry(.75,2.0,6),new THREE.MeshLambertMaterial({color:0x38bdf8}));
+  bodyM.rotation.z=Math.PI/2;bodyM.position.y=.7;bodyM.castShadow=true;mtShip.add(bodyM);
+  const wingM=new THREE.Mesh(new THREE.BoxGeometry(.8,.2,2.1),new THREE.MeshLambertMaterial({color:0xf43f5e}));
+  wingM.position.set(-.25,.65,0);wingM.castShadow=true;mtShip.add(wingM);
+  mtS.add(mtShip);
+
+  mt3.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+  v.appendChild(mt3.domElement);
+ }catch(err){mt3=null;mtS=null;mtC=null;mtShip=null}
+ mtSize();
+}
+function metUpd(){
+ const a=$g('metSc'),b=$g('metTm'),c=$g('metBs');
+ if(a)a.textContent=metSc;if(b)b.textContent=metTm;if(c)c.textContent=metBs;
+}
+function metClearRocks(){
+ metRocks.forEach(rkObj=>{
+  try{if(mtS&&rkObj.mesh){mtS.remove(rkObj.mesh);rkObj.mesh.geometry.dispose();rkObj.mesh.material.dispose()}}catch(e){}
+ });
+ metRocks=[];
+ if(mtS&&mtBursts.length){
+  mtBursts.forEach(b=>{try{if(b.o){mtS.remove(b.o);if(b.o.geometry)b.o.geometry.dispose();if(b.o.material)b.o.material.dispose()}}catch(e){}});
+  mtBursts=[];
+ }
+}
+function metMoveToClientX(cx){
+ const v=$g('met3dView');if(!v)return;
+ const r=v.getBoundingClientRect();
+ if(!r.width)return;
+ const nx=((cx-r.left)/r.width)*2-1;
+ metX=Math.max(-8.0,Math.min(8.0,nx*8.0));
+ if(mtShip)mtShip.position.x=metX;
+}
+const metStEl=$g('metStage');
+if(metStEl){
+ metStEl.addEventListener('pointerdown',e=>{if(metActive)metMoveToClientX(e.clientX)});
+ metStEl.addEventListener('pointermove',e=>{if(metActive&&(e.buttons||e.pointerType==='touch'))metMoveToClientX(e.clientX)});
+}
+addEventListener('resize',()=>{const g=$g('metGame');if(g&&g.style.display==='flex')mtSize()});
+
+function metFinish(hit){
+ metActive=false;cancelAnimationFrame(metAnim);metAnim=0;metClearRocks();
+ if(metSc>metBs){metBs=metSc;try{localStorage.setItem('metBest',metBs)}catch(e){}}
+ metUpd();
+ const res=$g('metRes');
+ if(res){
+  res.innerHTML=(hit?'💥 ヒット！<br>':'🎉 生き残り成功！<br>')+'スコア '+metSc+'<br><button id="metRe">もう一度</button>';
+  res.style.display='flex';
+  const re=$g('metRe');if(re)re.onclick=startMetGame;
+ }
+}
+function metLoop(now){
+ if(!metActive)return;
+ metAnim=requestAnimationFrame(metLoop);
+ const tNow=typeof now==='number'?now:performance.now();
+ const dt=Math.min(Math.max(0,(tNow-metLast)/1000),.05);
+ metLast=tNow;
+
+ if(keys['a']||keys['arrowleft'])metX=Math.max(-8.0,metX-11.0*dt);
+ if(keys['d']||keys['arrowright'])metX=Math.min(8.0,metX+11.0*dt);
+ if(mtShip){
+  mtShip.position.x=metX;
+  mtShip.rotation.x=(keys['a']||keys['arrowleft']?.25:0)+(keys['d']||keys['arrowright']?-.25:0);
+ }
+
+ metSpawnAcc+=dt;
+ if(metSpawnAcc>=.36){
+  metSpawnAcc=0;
+  const px=(Math.random()-.5)*16.5;
+  const py=11.5;
+  let mesh=null;
+  if(hasThree&&mtS){
+   mesh=new THREE.Mesh(
+    new THREE.DodecahedronGeometry(.62,0),
+    new THREE.MeshLambertMaterial({color:0xff6d00})
+   );
+   mesh.position.set(px,py,0);
+   mesh.castShadow=true;
+   mtS.add(mesh);
+  }
+  metRocks.push({mesh,x:px,y:py,vy:8.5+Math.random()*5.0,rx:(Math.random()-.5)*6,ry:(Math.random()-.5)*6});
+ }
+
+ for(let i=metRocks.length-1;i>=0;i--){
+  const rkObj=metRocks[i];
+  rkObj.y-=rkObj.vy*dt;
+  if(rkObj.mesh){
+   rkObj.mesh.position.y=rkObj.y;
+   rkObj.mesh.rotation.x+=rkObj.rx*dt;
+   rkObj.mesh.rotation.y+=rkObj.ry*dt;
+  }
+  if(Math.hypot(rkObj.x-metX,rkObj.y-.8)<1.35){
+   if(hasThree&&mtS)mtBursts.push(...makeBurst(mtS,{x:metX,y:.9,z:0},0xff3d00,28,1.4,.65));
+   if(mt3&&mtS&&mtC){try{mt3.render(mtS,mtC)}catch(e){}}
+   metFinish(true);
+   return;
+  }
+  if(rkObj.y<-1.5){
+   metSc+=2;metUpd();
+   try{if(mtS&&rkObj.mesh){mtS.remove(rkObj.mesh);rkObj.mesh.geometry.dispose();rkObj.mesh.material.dispose()}}catch(e){}
+   metRocks.splice(i,1);
+  }
+ }
+
+ if(hasThree&&mtS)stepBursts(mtBursts,mtS,dt);
+ if(mt3&&mtS&&mtC){try{mt3.render(mtS,mtC)}catch(e){}}
+
+ metSecAcc+=dt;
+ if(metSecAcc>=1){
+  metSecAcc-=1;metTm--;metSc+=3;metUpd();
+  if(metTm<=0){metFinish(false)}
+ }
+}
+function closeMetGame(){
+ metActive=false;cancelAnimationFrame(metAnim);metAnim=0;metClearRocks();
+ const g=$g('metGame');if(g)g.style.display='none';
+}
+const metBackBtn=$g('metBack');if(metBackBtn)metBackBtn.onclick=closeMetGame;
+function startMetGame(){
+ closeAllMinis();
+ const g=$g('metGame'),res=$g('metRes');
+ if(g)g.style.display='flex';
+ if(res)res.style.display='none';
+ mtInit();mtSize();metClearRocks();
+ metSc=0;metTm=30;metX=0;metSpawnAcc=0;metSecAcc=0;metActive=true;
+ if(mtShip)mtShip.position.x=0;
+ metUpd();
+ metLast=performance.now();
+ metAnim=requestAnimationFrame(metLoop);
+}
+
+addEventListener('keydown',e=>{
+ if(e&&e.key==='Escape'){
+  if($g('eggGame')&&$g('eggGame').style.display==='flex')closeEggGame();
+  else if($g('tapGame')&&$g('tapGame').style.display==='flex')closeTapGame();
+  else if($g('metGame')&&$g('metGame').style.display==='flex')closeMetGame();
+ }
+});
+})();
+</script>
 </body>
 </html>
+"""
+
+with open("blocks-game-3d-minis.html", "w", encoding="utf-8") as f:
+    f.write(html_3d_minis)
+
+print("Saved blocks-game-3d-minis.html successfully.")
