@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLOCKS - RIVALS 3D ARENA MAX</title>
+  <title>Gotblox</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
@@ -178,6 +178,231 @@
             </div>
             <span class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black">ONLINE</span>
           </div>
+        </div>
+
+        <div id="launchMechTycoonCard" class="group cursor-pointer rounded-2xl overflow-hidden bg-slate-900 text-white shadow-xl border-2 border-emerald-400/50 hover:border-emerald-400 transition-all hover:-translate-y-1">
+          <div class="aspect-video bg-gradient-to-tr from-slate-950 via-emerald-950 to-teal-600 flex flex-col items-center justify-center relative p-4">
+            <div class="text-5xl mb-2 group-hover:scale-110 transition-transform">🏭</div>
+            <div class="text-xl font-black italic tracking-wider text-emerald-300">MECH TYCOON 3D</div>
+            <div class="text-[11px] font-bold text-slate-300">50-PART FACTORY &amp; ARENA</div>
+            <div class="absolute bottom-0 inset-x-0 bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-center py-2 text-sm tracking-wider">
+              ▶ 工場＆バトル (PLAY)
+            </div>
+          </div>
+          <div class="p-3.5 flex items-center justify-between">
+            <div>
+              <div class="font-black text-sm">ロボットタイクーン 3D</div>
+              <div class="text-xs text-slate-400">👍 評価 98% ・ コンベア生産＆戦闘</div>
+            </div>
+            <span class="px-2 py-1 rounded bg-amber-400/20 text-amber-300 text-[10px] font-black">NEW</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MECH TYCOON & ARENA 3D OVERLAY -->
+  <div id="mechTycoonScreen" class="hidden fixed inset-0 z-50 bg-slate-950 text-slate-100 overflow-hidden">
+    <canvas id="mt-game-canvas" class="fixed inset-0 w-full h-full block z-[1]"></canvas>
+    <div id="mt-world-labels" class="fixed inset-0 pointer-events-none z-[8]"></div>
+    <div id="mt-floating-layer" class="fixed inset-0 pointer-events-none z-[20]"></div>
+
+    <!-- Top HUD -->
+    <div class="fixed inset-x-0 top-0 z-[15] p-3 md:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+      <div class="glass-panel rounded-xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
+        <button id="mt-back-gotblox" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-black text-white cursor-pointer">
+          ← ホーム
+        </button>
+        <div>
+          <div class="text-sm md:text-lg font-black tracking-wider text-white leading-none">
+            MECH TYCOON <span class="text-emerald-400">3D</span>
+          </div>
+          <div id="mt-mode-sub" class="text-[11px] text-slate-300 mt-0.5">コンベアでロボ部品を作って売却！資金で強化＆出撃</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <button id="mt-tab-factory" type="button" class="px-3 py-2 rounded-xl font-black text-xs bg-emerald-600 text-white border border-emerald-300/60 cursor-pointer">
+          🏭 工場
+        </button>
+        <button id="mt-tab-garage" type="button" class="px-3 py-2 rounded-xl font-black text-xs bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/40 cursor-pointer">
+          🔧 機体組立
+        </button>
+        <button id="mt-tab-battle" type="button" class="px-3.5 py-2 rounded-xl font-black text-xs bg-gradient-to-r from-orange-500 to-red-600 text-white shadow cursor-pointer">
+          ⚔️ バトル (WAVE <span id="mt-wave-num">1</span>)
+        </button>
+        <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center gap-2 border-amber-400/60">
+          <span class="w-6 h-6 rounded-full bg-amber-400 text-slate-950 font-black flex items-center justify-center text-xs">¥</span>
+          <div>
+            <div id="mt-coins" class="text-sm md:text-base font-black text-amber-300 leading-tight">120</div>
+            <div id="mt-rate" class="text-[10px] text-emerald-300 font-bold leading-none">+0 ¥/秒</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Factory Controls -->
+    <div id="mt-factory-hud" class="fixed inset-x-0 bottom-0 z-[15] p-3 md:p-4 flex flex-col gap-2 pointer-events-none">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div class="glass-panel rounded-xl p-3 max-w-lg pointer-events-auto space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-emerald-400">🏭 ロボット部品ファクトリー (全50種)</span>
+            <span id="mt-line-status" class="text-[11px] font-bold text-emerald-300">稼働ライン: 1 / 4</span>
+          </div>
+          <p class="text-[11px] text-slate-200 leading-relaxed">
+            コンベアの緑パッドを踏むと生産ラインが増設・強化されます。部品が売却ボックスに届くと資金を獲得！<b>WASD / 矢印</b>で移動、<b>Space</b>でジャンプ、<b>Q / E</b>で視点回転。
+          </p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="mt-open-catalog" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-emerald-400/50 text-[11px] font-bold text-emerald-300 cursor-pointer">
+              📦 生産50種リスト＆直接購入
+            </button>
+            <button id="mt-buy-line-btn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-black text-white cursor-pointer">
+              ➕ コンベア増設/強化 (<span id="mt-line-cost">¥60</span>)
+            </button>
+          </div>
+        </div>
+
+        <div class="pointer-events-auto md:hidden grid grid-cols-3 gap-1 w-28 h-28">
+          <div></div>
+          <button id="mt-pad-up" type="button" class="glass-panel rounded-lg font-bold">▲</button>
+          <div></div>
+          <button id="mt-pad-left" type="button" class="glass-panel rounded-lg font-bold">◀</button>
+          <button id="mt-pad-down" type="button" class="glass-panel rounded-lg font-bold">▼</button>
+          <button id="mt-pad-right" type="button" class="glass-panel rounded-lg font-bold">▶</button>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 border border-amber-400/40 pointer-events-auto">
+        <div class="text-xs font-black text-amber-300">
+          ⚡ 武器強化 <span id="mt-upg-summary" class="text-[11px] font-normal text-slate-300 ml-1">連射 Lv.1 · 威力 Lv.1</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="mt-upg-rate" type="button" class="px-3 py-1.5 rounded-lg font-black text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">
+            🔫 連射UP (Lv.<span id="mt-rate-lv">1</span>) · <span id="mt-rate-cost">¥40</span>
+          </button>
+          <button id="mt-upg-atk" type="button" class="px-3 py-1.5 rounded-lg font-black text-xs bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">
+            💥 威力UP (Lv.<span id="mt-atk-lv">1</span>) · <span id="mt-atk-cost">¥50</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Garage / Assembly HUD -->
+    <div id="mt-garage-hud" class="hidden fixed inset-x-0 bottom-0 top-16 z-[15] p-3 md:p-4 flex flex-col justify-between pointer-events-none">
+      <div class="flex flex-wrap justify-between items-start gap-3 my-auto max-h-[68vh]">
+        <div class="glass-panel rounded-xl p-3 w-60 pointer-events-auto space-y-2 max-h-[62vh] overflow-y-auto">
+          <div class="text-xs font-black text-sky-400 border-b border-slate-700 pb-1">◆ 機体スロット＆ステータス</div>
+          <div id="mt-slot-list" class="grid grid-cols-1 gap-1"></div>
+          <div id="mt-stats-box" class="bg-slate-900/70 rounded-lg p-2.5 text-xs space-y-1 border border-slate-700/60"></div>
+        </div>
+
+        <div class="glass-panel rounded-xl p-3 w-72 sm:w-80 pointer-events-auto flex flex-col gap-2 max-h-[62vh] overflow-y-auto">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-1">
+            <span class="text-xs font-black text-amber-400">◆ ロボパーツ購入・装備</span>
+            <div class="flex gap-1">
+              <button id="mt-shop-slot-btn" type="button" class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-600 text-white cursor-pointer">枠別</button>
+              <button id="mt-shop-all-btn" type="button" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 cursor-pointer">全50種</button>
+            </div>
+          </div>
+          <div id="mt-shop-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center pointer-events-auto">
+        <button id="mt-garage-back-btn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xs text-white cursor-pointer">
+          🏭 工場に戻る
+        </button>
+        <button id="mt-garage-launch-btn" type="button" class="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 font-black text-sm text-white shadow-lg cursor-pointer">
+          ⚔️ このロボでバトル出撃！
+        </button>
+      </div>
+    </div>
+
+    <!-- Battle HUD -->
+    <div id="mt-battle-hud" class="hidden fixed inset-x-0 bottom-0 top-16 z-[15] p-3 md:p-4 flex flex-col justify-between pointer-events-none">
+      <div class="flex items-start justify-between gap-2">
+        <div class="glass-panel rounded-xl p-3 w-64 pointer-events-auto">
+          <div class="flex justify-between text-xs font-black text-sky-400 mb-1">
+            <span>MECH HP</span>
+            <span id="mt-bhp-text">180 / 180</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+            <div id="mt-bhp-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400" style="width:100%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] font-bold text-cyan-300 mt-1.5">
+            <span>SHIELD</span>
+            <span id="mt-bsh-text">0 / 0</span>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-xl px-4 py-2 text-center pointer-events-auto">
+          <div id="mt-bwave" class="text-xs font-bold text-amber-400">WAVE 1</div>
+          <div id="mt-benemies" class="text-lg font-black text-white">残り敵機: 3</div>
+        </div>
+      </div>
+
+      <div class="flex items-end justify-between">
+        <div class="pointer-events-auto md:hidden grid grid-cols-3 gap-1 w-28 h-28">
+          <div></div>
+          <button id="mt-bpad-up" type="button" class="glass-panel rounded-lg font-bold">▲</button>
+          <div></div>
+          <button id="mt-bpad-left" type="button" class="glass-panel rounded-lg font-bold">◀</button>
+          <button id="mt-bpad-down" type="button" class="glass-panel rounded-lg font-bold">▼</button>
+          <button id="mt-bpad-right" type="button" class="glass-panel rounded-lg font-bold">▶</button>
+        </div>
+        <div class="hidden md:block glass-panel rounded-xl px-3.5 py-2 text-xs text-slate-300">
+          <b>WASD / 矢印</b>: 移動 &nbsp;|&nbsp; <b>クリック / F</b>: 射撃 &nbsp;|&nbsp; <b>Space</b>: ジャンプ &nbsp;|&nbsp; <b>Shift</b>: ブースト
+        </div>
+        <div class="flex gap-2 pointer-events-auto">
+          <button id="mt-boost-btn" type="button" class="glass-panel px-4 py-3 rounded-xl font-black text-xs text-cyan-300 border-cyan-400/50 cursor-pointer">
+            ⚡ BOOST
+          </button>
+          <button id="mt-fire-btn" type="button" class="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 font-black text-sm text-white shadow-lg cursor-pointer">
+            🔥 FIRE!
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 50-Parts Catalog Modal -->
+    <div id="mt-catalog-modal" class="hidden fixed inset-0 z-[30] bg-slate-950/80 backdrop-blur-sm items-center justify-center p-3 md:p-6">
+      <div class="glass-panel rounded-2xl p-4 md:p-5 max-w-4xl w-full max-h-[84vh] flex flex-col gap-3 border border-emerald-400/50 pointer-events-auto">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
+          <div>
+            <h2 class="text-base md:text-lg font-black text-emerald-300">📦 ロボット部品 全50種カタログ（生産・売却・購入）</h2>
+            <p class="text-[11px] text-slate-300">コンベア強化で上位部品が登場！購入するとすぐ機体スロットに装備できます。</p>
+          </div>
+          <button id="mt-close-catalog" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white cursor-pointer">
+            ✕ 閉じる
+          </button>
+        </div>
+        <div id="mt-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Battle Result Modal -->
+    <div id="mt-result-modal" class="hidden fixed inset-0 z-[30] bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4">
+      <div class="glass-panel rounded-2xl p-6 max-w-md w-full text-center border-2 border-sky-400/50 space-y-4 pointer-events-auto">
+        <div id="mt-res-badge" class="inline-block px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300">VICTORY</div>
+        <h2 id="mt-res-title" class="text-2xl font-black text-white">WAVE 1 クリア！</h2>
+        <p id="mt-res-desc" class="text-xs text-slate-300">敵ロボ部隊を撃破しました！</p>
+        <div class="bg-slate-900/90 rounded-xl p-3 flex justify-around border border-amber-400/30">
+          <div>
+            <div class="text-[11px] text-slate-400">獲得報酬</div>
+            <div id="mt-res-reward" class="text-lg font-black text-amber-400">+120 ¥</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-400">所持資金</div>
+            <div id="mt-res-coins" class="text-lg font-black text-white">240 ¥</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="mt-res-factory" type="button" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xs text-white cursor-pointer">
+            🏭 工場で強化
+          </button>
+          <button id="mt-res-next" type="button" class="py-3 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 font-black text-xs text-white cursor-pointer">
+            ⚔️ 次のWAVEへ
+          </button>
         </div>
       </div>
     </div>
@@ -1869,6 +2094,698 @@
       renderer.render(scene, camera);
     }
     requestAnimationFrame(animate);
+  </script>
+
+  <script>
+    // =========================================================================
+    // 11. MECH TYCOON & BATTLE ARENA 3D (50 PARTS + FACTORY + GARAGE + BATTLE)
+    // =========================================================================
+    (function initMechTycoon3D(){
+      if (typeof window.THREE === 'undefined') return;
+
+      const SLOTS = [
+        { id: 'chassis', name: 'コア / ボディ', icon: '🛡️' },
+        { id: 'mobility', name: 'レッグ / 足回り', icon: '⚙️' },
+        { id: 'leftWeapon', name: '左アーム / 武装', icon: '🔫' },
+        { id: 'rightWeapon', name: '右アーム / 武装', icon: '🚀' },
+        { id: 'topUtility', name: 'ショルダー / 上部', icon: '⚡' }
+      ];
+
+      const BASE_20_PARTS = [
+        { id: 'servo_gear', name: 'サーボギアレッグ', slot: 'mobility', tier: 1, sell: 12, cost: 45, hp: 35, shield: 0, spd: 16, atk: 0, color: 0x94a3b8 },
+        { id: 'titanium_plate', name: 'チタンプレート', slot: 'topUtility', tier: 1, sell: 15, cost: 75, hp: 95, shield: 20, spd: 0, atk: 0, color: 0x38bdf8 },
+        { id: 'cobalt_frame', name: 'コバルトフレーム', slot: 'chassis', tier: 1, sell: 20, cost: 110, hp: 190, shield: 25, spd: 18, atk: 10, color: 0x2563eb },
+        { id: 'biped_leg', name: 'バイペッドレッグ', slot: 'mobility', tier: 1, sell: 24, cost: 135, hp: 75, shield: 0, spd: 22, atk: 0, color: 0x0ea5e9 },
+        { id: 'plasma_cannon', name: 'プラズマキャノン', slot: 'leftWeapon', tier: 2, sell: 34, cost: 180, hp: 0, shield: 0, spd: 0, atk: 48, color: 0xa855f7 },
+        { id: 'gatling_arm', name: 'ガトリングアーム', slot: 'rightWeapon', tier: 1, sell: 22, cost: 120, hp: 0, shield: 0, spd: 0, atk: 24, color: 0xeab308 },
+        { id: 'shock_shield', name: 'ショックシールド', slot: 'topUtility', tier: 2, sell: 36, cost: 195, hp: 65, shield: 95, spd: 0, atk: 0, color: 0x06b6d4 },
+        { id: 'jet_thruster', name: 'ジェットスラスター', slot: 'topUtility', tier: 2, sell: 40, cost: 210, hp: 40, shield: 20, spd: 14, atk: 0, color: 0xf97316 },
+        { id: 'railgun', name: 'レールガン', slot: 'rightWeapon', tier: 3, sell: 55, cost: 290, hp: 0, shield: 0, spd: 0, atk: 74, color: 0x06b6d4 },
+        { id: 'flame_saw', name: 'フレームソー', slot: 'leftWeapon', tier: 2, sell: 35, cost: 185, hp: 20, shield: 0, spd: 4, atk: 56, color: 0xef4444 },
+        { id: 'tesla_coil', name: 'テスラコイル', slot: 'topUtility', tier: 3, sell: 60, cost: 310, hp: 50, shield: 45, spd: 0, atk: 46, color: 0x3b82f6 },
+        { id: 'hover_pod', name: 'ホバーポッド', slot: 'mobility', tier: 2, sell: 42, cost: 225, hp: 60, shield: 15, spd: 27, atk: 0, color: 0x38bdf8 },
+        { id: 'quad_spider', name: 'クアッドスパイダー', slot: 'mobility', tier: 3, sell: 64, cost: 330, hp: 155, shield: 30, spd: 23, atk: 12, color: 0x64748b },
+        { id: 'titan_core', name: 'タイタンコア', slot: 'chassis', tier: 3, sell: 75, cost: 420, hp: 280, shield: 60, spd: 20, atk: 18, color: 0xf59e0b },
+        { id: 'pulse_rifle', name: 'パルスライフル', slot: 'leftWeapon', tier: 2, sell: 38, cost: 200, hp: 0, shield: 0, spd: 0, atk: 36, color: 0x10b981 },
+        { id: 'missile_pod', name: 'ミサイルポッド', slot: 'rightWeapon', tier: 3, sell: 68, cost: 360, hp: 15, shield: 0, spd: 0, atk: 66, color: 0xe11d48 },
+        { id: 'aegis_dome', name: 'イージスドーム', slot: 'topUtility', tier: 3, sell: 72, cost: 380, hp: 110, shield: 140, spd: 0, atk: 0, color: 0x6366f1 },
+        { id: 'vortex_drive', name: 'ボルテックス脚部', slot: 'mobility', tier: 4, sell: 95, cost: 520, hp: 140, shield: 40, spd: 32, atk: 10, color: 0xec4899 },
+        { id: 'nova_cannon', name: 'ノヴァキャノン', slot: 'leftWeapon', tier: 4, sell: 110, cost: 640, hp: 0, shield: 20, spd: 0, atk: 98, color: 0xfacc15 },
+        { id: 'omega_reactor', name: 'オメガリアクター', slot: 'chassis', tier: 4, sell: 130, cost: 780, hp: 380, shield: 110, spd: 26, atk: 32, color: 0x00f2fe }
+      ];
+
+      const EXTRA_30_NAMES = [
+        'アークコア','クロノフレーム','ヴァルキリーボディ','ゼファーリアクター','イグニスシャーシ',
+        'ハイパーサーボ','グラビティレッグ','サンダーストライダー','ファントムホバー','メガスパイダー',
+        'フォトンブラスター','クリオキャノン','マグマランチャー','ソニックスライサー','ダークマター砲',
+        'スターダスト銃','ボルカニックソー','ネビュラカノン','オーロラビット','プラチナ装甲',
+        'クリスタルシールド','ルナブースター','ソーラーウイング','ヘリオススラスター','エクリプス装甲',
+        'ギガビット砲','テラコイル','インフィニティコア','ゴッドアーム','アルティメット脚部'
+      ];
+      const SLOT_CYCLE = ['chassis','mobility','leftWeapon','rightWeapon','topUtility'];
+      const COLOR_CYCLE = [0x38bdf8,0xf59e0b,0x10b981,0xa855f7,0xf43f5e,0x00f2fe];
+
+      const ALL_50_PARTS = BASE_20_PARTS.concat(
+        EXTRA_30_NAMES.map((jpName, i) => {
+          const idx = i + 21;
+          const slot = SLOT_CYCLE[i % SLOT_CYCLE.length];
+          const tier = idx <= 35 ? 4 : 5;
+          const cost = 5000 + i * 450;
+          const sell = Math.round(cost * 0.25);
+          return {
+            id: `mk_part_${idx}`,
+            name: `${jpName} MK-${idx}`,
+            slot,
+            tier,
+            sell,
+            cost,
+            hp: slot === 'chassis' ? 420 + i * 18 : (slot === 'topUtility' || slot === 'mobility' ? 140 + i * 8 : 20),
+            shield: slot === 'topUtility' || slot === 'chassis' ? 90 + i * 6 : 15,
+            spd: slot === 'mobility' ? 30 + (i % 12) : 4,
+            atk: (slot === 'leftWeapon' || slot === 'rightWeapon') ? 95 + i * 5 : 18,
+            color: COLOR_CYCLE[i % COLOR_CYCLE.length]
+          };
+        })
+      );
+
+      const mtState = {
+        active: false,
+        mode: 'factory', // factory | garage | battle
+        coins: 120,
+        lineLevel: 1, // 1..5
+        rateLv: 1,
+        atkLv: 1,
+        wave: 1,
+        selectedSlot: 'chassis',
+        shopTabAll: false,
+        owned: ['servo_gear','titanium_plate','cobalt_frame','biped_leg','gatling_arm'],
+        equipped: {
+          chassis: 'cobalt_frame',
+          mobility: 'biped_leg',
+          leftWeapon: 'servo_gear',
+          rightWeapon: 'gatling_arm',
+          topUtility: 'titanium_plate'
+        },
+        pPos: new THREE.Vector3(0, 0, 8),
+        pYaw: 0,
+        pVelY: 0,
+        pGrounded: true,
+        pHp: 200,
+        pMaxHp: 200,
+        pShield: 50,
+        pMaxShield: 50,
+        fireCd: 0,
+        boostCd: 0,
+        boostTimer: 0,
+        spawnTimer: 0,
+        enemies: [],
+        bullets: [],
+        conveyorItems: []
+      };
+
+      const mtCanvas = document.getElementById('mt-game-canvas');
+      const mtRenderer = new THREE.WebGLRenderer({ canvas: mtCanvas, antialias: true });
+      mtRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      mtRenderer.setSize(window.innerWidth, window.innerHeight);
+
+      const mtScene = new THREE.Scene();
+      mtScene.background = new THREE.Color(0x0b1222);
+      mtScene.fog = new THREE.FogExp2(0x0b1222, 0.012);
+
+      const mtCamera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
+      mtScene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 1.15));
+      const mtDir = new THREE.DirectionalLight(0xffffff, 0.9);
+      mtDir.position.set(18, 32, 16);
+      mtScene.add(mtDir);
+
+      const mtFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(80, 80),
+        new THREE.MeshStandardMaterial({ color: 0x131d33, roughness: 0.75 })
+      );
+      mtFloor.rotation.x = -Math.PI / 2;
+      mtScene.add(mtFloor);
+
+      // Conveyor Belt & Seller Pad for Factory Mode
+      const factoryGroup = new THREE.Group();
+      const beltMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(5.5, 0.5, 22),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.5 })
+      );
+      beltMesh.position.set(-4, 0.25, -2);
+      factoryGroup.add(beltMesh);
+
+      const sellerPad = new THREE.Mesh(
+        new THREE.BoxGeometry(5.5, 0.3, 4.5),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, roughness: 0.4 })
+      );
+      sellerPad.position.set(-4, 0.15, 10.5);
+      factoryGroup.add(sellerPad);
+
+      const upgradePad = new THREE.Mesh(
+        new THREE.BoxGeometry(4.5, 0.25, 4.5),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, roughness: 0.4 })
+      );
+      upgradePad.position.set(5.5, 0.12, 4);
+      factoryGroup.add(upgradePad);
+      mtScene.add(factoryGroup);
+
+      // Player Mech 3D Group
+      const mechGroup = new THREE.Group();
+      const mechCore = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.5, 1.1), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+      mechCore.position.y = 1.45;
+      const mechHead = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.65, 0.8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+      mechHead.position.y = 2.5;
+      const mechLegL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+      mechLegL.position.set(-0.38, 0.45, 0);
+      const mechLegR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+      mechLegR.position.set(0.38, 0.45, 0);
+      const mechArmL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 1.3), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+      mechArmL.position.set(-0.95, 1.5, 0.25);
+      const mechArmR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 1.45), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
+      mechArmR.position.set(0.95, 1.5, 0.3);
+      const mechTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.45, 0.9), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+      mechTop.position.set(0, 2.35, -0.15);
+      mechGroup.add(mechCore, mechHead, mechLegL, mechLegR, mechArmL, mechArmR, mechTop);
+      mtScene.add(mechGroup);
+
+      function getPart(id) {
+        return ALL_50_PARTS.find(p => p.id === id) || ALL_50_PARTS[0];
+      }
+
+      function computeMechStats() {
+        let hp = 140, shield = 0, spd = 11, atk = 25;
+        SLOTS.forEach(s => {
+          const pt = getPart(mtState.equipped[s.id]);
+          hp += pt.hp || 0;
+          shield += pt.shield || 0;
+          spd += pt.spd || 0;
+          atk += pt.atk || 0;
+        });
+        atk = Math.round(atk * (1 + (mtState.atkLv - 1) * 0.18));
+        spd = Math.min(34, spd);
+        return { hp, shield, spd, atk };
+      }
+
+      function syncMechAppearance() {
+        const cPart = getPart(mtState.equipped.chassis);
+        const mPart = getPart(mtState.equipped.mobility);
+        const lPart = getPart(mtState.equipped.leftWeapon);
+        const rPart = getPart(mtState.equipped.rightWeapon);
+        const tPart = getPart(mtState.equipped.topUtility);
+
+        mechCore.material.color.setHex(cPart.color);
+        mechLegL.material.color.setHex(mPart.color);
+        mechLegR.material.color.setHex(mPart.color);
+        mechArmL.material.color.setHex(lPart.color);
+        mechArmR.material.color.setHex(rPart.color);
+        mechTop.material.color.setHex(tPart.color);
+
+        const st = computeMechStats();
+        mtState.pMaxHp = st.hp;
+        mtState.pMaxShield = st.shield;
+        if (mtState.pHp > mtState.pMaxHp) mtState.pHp = mtState.pMaxHp;
+        if (mtState.pShield > mtState.pMaxShield) mtState.pShield = mtState.pMaxShield;
+      }
+
+      function getLineCost() { return 60 * mtState.lineLevel; }
+      function getRateCost() { return 40 * mtState.rateLv; }
+      function getAtkCost() { return 50 * mtState.atkLv; }
+
+      function updateMTUI() {
+        const st = computeMechStats();
+        const estRate = Math.round((12 + mtState.lineLevel * 14) * 0.65);
+        document.getElementById('mt-coins').textContent = String(mtState.coins);
+        document.getElementById('mt-rate').textContent = `+${estRate} ¥/秒`;
+        document.getElementById('mt-wave-num').textContent = String(mtState.wave);
+        document.getElementById('mt-line-status').textContent = `稼働ライン: ${mtState.lineLevel} / 5`;
+        document.getElementById('mt-line-cost').textContent = `¥${getLineCost()}`;
+        document.getElementById('mt-rate-lv').textContent = String(mtState.rateLv);
+        document.getElementById('mt-rate-cost').textContent = `¥${getRateCost()}`;
+        document.getElementById('mt-atk-lv').textContent = String(mtState.atkLv);
+        document.getElementById('mt-atk-cost').textContent = `¥${getAtkCost()}`;
+        document.getElementById('mt-upg-summary').textContent = `連射 Lv.${mtState.rateLv} · 威力 Lv.${mtState.atkLv}`;
+
+        document.getElementById('mt-bhp-text').textContent = `${Math.max(0, Math.ceil(mtState.pHp))} / ${mtState.pMaxHp}`;
+        document.getElementById('mt-bhp-bar').style.width = `${Math.max(0, Math.min(100, (mtState.pHp / Math.max(1, mtState.pMaxHp)) * 100))}%`;
+        document.getElementById('mt-bsh-text').textContent = `${Math.max(0, Math.ceil(mtState.pShield))} / ${mtState.pMaxShield}`;
+        document.getElementById('mt-bwave').textContent = `WAVE ${mtState.wave}`;
+        document.getElementById('mt-benemies').textContent = `残り敵機: ${mtState.enemies.length}`;
+
+        document.getElementById('mt-stats-box').innerHTML = `
+          <div class="flex justify-between"><span class="text-emerald-400 font-bold">HP</span><span class="font-black">${st.hp}</span></div>
+          <div class="flex justify-between"><span class="text-cyan-400 font-bold">SHIELD</span><span class="font-black">${st.shield}</span></div>
+          <div class="flex justify-between"><span class="text-amber-400 font-bold">SPEED</span><span class="font-black">${st.spd}</span></div>
+          <div class="flex justify-between"><span class="text-rose-400 font-bold">FIREPOWER</span><span class="font-black">${st.atk}</span></div>
+        `;
+      }
+
+      function renderGarageLists() {
+        const slotList = document.getElementById('mt-slot-list');
+        slotList.innerHTML = '';
+        SLOTS.forEach(s => {
+          const eq = getPart(mtState.equipped[s.id]);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `w-full text-left px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer ${mtState.selectedSlot === s.id ? 'bg-sky-600/30 border-sky-400 text-white' : 'bg-slate-900/60 border-slate-700 text-slate-300'}`;
+          btn.innerHTML = `<div class="font-bold">${s.icon} ${s.name}</div><div class="text-[10px] text-sky-300 truncate">${eq.name}</div>`;
+          btn.addEventListener('click', () => {
+            mtState.selectedSlot = s.id;
+            renderGarageLists();
+          });
+          slotList.appendChild(btn);
+        });
+
+        const shopList = document.getElementById('mt-shop-list');
+        shopList.innerHTML = '';
+        const list = mtState.shopTabAll
+          ? ALL_50_PARTS
+          : ALL_50_PARTS.filter(p => p.slot === mtState.selectedSlot);
+
+        list.forEach(pt => {
+          const isOwned = mtState.owned.includes(pt.id);
+          const isEq = mtState.equipped[pt.slot] === pt.id;
+          const card = document.createElement('div');
+          card.className = 'bg-slate-900/80 border border-slate-700/70 rounded-lg p-2 flex items-center justify-between gap-2 text-xs';
+          card.innerHTML = `
+            <div class="min-w-0">
+              <div class="font-black text-white truncate">${pt.name}</div>
+              <div class="text-[10px] text-slate-400">HP+${pt.hp} ATK+${pt.atk} SPD+${pt.spd} · 売値¥${pt.sell}</div>
+            </div>
+            <button type="button" class="px-2.5 py-1 rounded-lg font-black text-[11px] shrink-0 cursor-pointer ${isEq ? 'bg-emerald-600 text-white' : (isOwned ? 'bg-sky-600 text-white' : 'bg-amber-400 text-slate-950')}">
+              ${isEq ? '装備中' : (isOwned ? '装備' : `¥${pt.cost}`)}
+            </button>
+          `;
+          card.querySelector('button').addEventListener('click', () => {
+            if (isOwned) {
+              mtState.equipped[pt.slot] = pt.id;
+              syncMechAppearance();
+              updateMTUI();
+              renderGarageLists();
+            } else if (mtState.coins >= pt.cost) {
+              mtState.coins -= pt.cost;
+              mtState.owned.push(pt.id);
+              mtState.equipped[pt.slot] = pt.id;
+              syncMechAppearance();
+              updateMTUI();
+              renderGarageLists();
+            }
+          });
+          shopList.appendChild(card);
+        });
+      }
+
+      function renderCatalog50() {
+        const grid = document.getElementById('mt-catalog-grid');
+        grid.innerHTML = '';
+        ALL_50_PARTS.forEach(pt => {
+          const isOwned = mtState.owned.includes(pt.id);
+          const isEq = mtState.equipped[pt.slot] === pt.id;
+          const div = document.createElement('div');
+          div.className = 'bg-slate-900/85 border border-slate-700 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs';
+          div.innerHTML = `
+            <div class="min-w-0">
+              <div class="font-black text-white truncate">${pt.name} <span class="text-[10px] text-emerald-400">T${pt.tier}</span></div>
+              <div class="text-[10px] text-slate-400">売却: ¥${pt.sell} / HP+${pt.hp} ATK+${pt.atk}</div>
+            </div>
+            <button type="button" class="px-2.5 py-1 rounded-lg font-black text-[11px] shrink-0 cursor-pointer ${isEq ? 'bg-emerald-600 text-white' : (isOwned ? 'bg-sky-600 text-white' : 'bg-amber-400 text-slate-950')}">
+              ${isEq ? '装備中' : (isOwned ? '装備' : `¥${pt.cost}`)}
+            </button>
+          `;
+          div.querySelector('button').addEventListener('click', () => {
+            if (isOwned) {
+              mtState.equipped[pt.slot] = pt.id;
+            } else if (mtState.coins >= pt.cost) {
+              mtState.coins -= pt.cost;
+              mtState.owned.push(pt.id);
+              mtState.equipped[pt.slot] = pt.id;
+            }
+            syncMechAppearance();
+            updateMTUI();
+            renderCatalog50();
+            renderGarageLists();
+          });
+          grid.appendChild(div);
+        });
+      }
+
+      function spawnConveyorPart() {
+        const pool = ALL_50_PARTS.filter(p => p.tier <= Math.min(5, mtState.lineLevel + 1));
+        const pt = pool[Math.floor(Math.random() * pool.length)] || ALL_50_PARTS[0];
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.85, 0.55, 0.85),
+          new THREE.MeshStandardMaterial({ color: pt.color })
+        );
+        mesh.position.set(-4, 0.8, -11.5);
+        mtScene.add(mesh);
+        mtState.conveyorItems.push({ mesh, part: pt, z: -11.5 });
+      }
+
+      function clearEnemiesAndBullets() {
+        mtState.enemies.forEach(e => mtScene.remove(e.mesh));
+        mtState.enemies = [];
+        mtState.bullets.forEach(b => mtScene.remove(b.mesh));
+        mtState.bullets = [];
+      }
+
+      function spawnWaveEnemies() {
+        clearEnemiesAndBullets();
+        const count = 2 + mtState.wave;
+        for (let i = 0; i < count; i++) {
+          const eMesh = new THREE.Group();
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 1.7, 1.2),
+            new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xf43f5e : 0xf97316 })
+          );
+          body.position.y = 1.2;
+          const legL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.8, 0.5), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+          legL.position.set(-0.38, 0.4, 0);
+          const legR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.8, 0.5), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+          legR.position.set(0.38, 0.4, 0);
+          eMesh.add(body, legL, legR);
+          const ang = (Math.PI * 2 * i) / count;
+          eMesh.position.set(Math.cos(ang) * 18, 0, Math.sin(ang) * 18 - 6);
+          mtScene.add(eMesh);
+          mtState.enemies.push({
+            mesh: eMesh,
+            hp: 60 + mtState.wave * 25,
+            fireCd: 0.8 + i * 0.35
+          });
+        }
+      }
+
+      function setMode(nextMode) {
+        mtState.mode = nextMode;
+        document.getElementById('mt-factory-hud').classList.toggle('hidden', nextMode !== 'factory');
+        document.getElementById('mt-garage-hud').classList.toggle('hidden', nextMode !== 'garage');
+        document.getElementById('mt-battle-hud').classList.toggle('hidden', nextMode !== 'battle');
+        document.getElementById('mt-result-modal').classList.add('hidden');
+        document.getElementById('mt-result-modal').classList.remove('flex');
+
+        factoryGroup.visible = nextMode === 'factory';
+        mtState.conveyorItems.forEach(c => { c.mesh.visible = nextMode === 'factory'; });
+
+        if (nextMode === 'factory') {
+          document.getElementById('mt-mode-sub').textContent = 'コンベアでロボ部品を作って売却！資金で強化＆出撃';
+          clearEnemiesAndBullets();
+          mtState.pPos.set(0, 0, 8);
+        } else if (nextMode === 'garage') {
+          document.getElementById('mt-mode-sub').textContent = '全50種のロボパーツを購入＆スロット装備';
+          clearEnemiesAndBullets();
+          renderGarageLists();
+        } else if (nextMode === 'battle') {
+          document.getElementById('mt-mode-sub').textContent = `WAVE ${mtState.wave} 戦闘中 — 敵ロボを撃破して報酬獲得！`;
+          syncMechAppearance();
+          mtState.pHp = mtState.pMaxHp;
+          mtState.pShield = mtState.pMaxShield;
+          mtState.pPos.set(0, 0, 14);
+          spawnWaveEnemies();
+        }
+        updateMTUI();
+      }
+
+      function fireMechWeapon() {
+        if (!mtState.active || mtState.mode !== 'battle' || mtState.fireCd > 0) return;
+        const rateInterval = Math.max(0.11, 0.34 / (1 + (mtState.rateLv - 1) * 0.16));
+        mtState.fireCd = rateInterval;
+        const st = computeMechStats();
+        const dir = new THREE.Vector3(Math.sin(mtState.pYaw), 0, Math.cos(mtState.pYaw)).normalize();
+        const bMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0x00f2fe })
+        );
+        bMesh.position.set(mtState.pPos.x + dir.x * 1.6, 1.5, mtState.pPos.z + dir.z * 1.6);
+        mtScene.add(bMesh);
+        mtState.bullets.push({
+          mesh: bMesh,
+          vel: dir.multiplyScalar(36),
+          dmg: st.atk,
+          fromPlayer: true,
+          life: 1.5
+        });
+      }
+
+      function buyLineUpgrade() {
+        const cost = getLineCost();
+        if (mtState.coins >= cost && mtState.lineLevel < 5) {
+          mtState.coins -= cost;
+          mtState.lineLevel++;
+          updateMTUI();
+        }
+      }
+
+      document.getElementById('launchMechTycoonCard').addEventListener('click', () => {
+        document.getElementById('gotbloxHome').classList.add('hidden');
+        document.getElementById('lobbyScreen').classList.add('hidden');
+        document.getElementById('mechTycoonScreen').classList.remove('hidden');
+        mtState.active = true;
+        mtRenderer.setSize(window.innerWidth, window.innerHeight);
+        mtCamera.aspect = window.innerWidth / window.innerHeight;
+        mtCamera.updateProjectionMatrix();
+        syncMechAppearance();
+        setMode('factory');
+      });
+
+      document.getElementById('mt-back-gotblox').addEventListener('click', () => {
+        mtState.active = false;
+        clearEnemiesAndBullets();
+        document.getElementById('mechTycoonScreen').classList.add('hidden');
+        document.getElementById('gotbloxHome').classList.remove('hidden');
+      });
+
+      document.getElementById('mt-tab-factory').addEventListener('click', () => setMode('factory'));
+      document.getElementById('mt-tab-garage').addEventListener('click', () => setMode('garage'));
+      document.getElementById('mt-tab-battle').addEventListener('click', () => setMode('battle'));
+      document.getElementById('mt-garage-back-btn').addEventListener('click', () => setMode('factory'));
+      document.getElementById('mt-garage-launch-btn').addEventListener('click', () => setMode('battle'));
+      document.getElementById('mt-buy-line-btn').addEventListener('click', buyLineUpgrade);
+
+      document.getElementById('mt-upg-rate').addEventListener('click', () => {
+        const c = getRateCost();
+        if (mtState.coins >= c) { mtState.coins -= c; mtState.rateLv++; updateMTUI(); }
+      });
+      document.getElementById('mt-upg-atk').addEventListener('click', () => {
+        const c = getAtkCost();
+        if (mtState.coins >= c) { mtState.coins -= c; mtState.atkLv++; syncMechAppearance(); updateMTUI(); }
+      });
+
+      document.getElementById('mt-shop-slot-btn').addEventListener('click', () => { mtState.shopTabAll = false; renderGarageLists(); });
+      document.getElementById('mt-shop-all-btn').addEventListener('click', () => { mtState.shopTabAll = true; renderGarageLists(); });
+
+      const catModal = document.getElementById('mt-catalog-modal');
+      document.getElementById('mt-open-catalog').addEventListener('click', () => {
+        renderCatalog50();
+        catModal.classList.remove('hidden');
+        catModal.classList.add('flex');
+      });
+      document.getElementById('mt-close-catalog').addEventListener('click', () => {
+        catModal.classList.add('hidden');
+        catModal.classList.remove('flex');
+      });
+
+      document.getElementById('mt-fire-btn').addEventListener('click', fireMechWeapon);
+      document.getElementById('mt-boost-btn').addEventListener('click', () => {
+        if (mtState.boostCd <= 0) { mtState.boostTimer = 0.45; mtState.boostCd = 1.4; }
+      });
+
+      document.getElementById('mt-res-factory').addEventListener('click', () => setMode('factory'));
+      document.getElementById('mt-res-next').addEventListener('click', () => {
+        if (mtState.pHp <= 0) mtState.wave = 1;
+        else mtState.wave++;
+        setMode('battle');
+      });
+
+      const mtKeys = {};
+      window.addEventListener('keydown', e => {
+        if (!mtState.active) return;
+        const k = e.key.toLowerCase();
+        mtKeys[k] = true;
+        if (k === 'f' && mtState.mode === 'battle') fireMechWeapon();
+      });
+      window.addEventListener('keyup', e => { mtKeys[e.key.toLowerCase()] = false; });
+
+      const bindPad = (id, k) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('pointerdown', e => { e.preventDefault(); mtKeys[k] = true; });
+        ['pointerup','pointerleave','pointercancel'].forEach(ev => el.addEventListener(ev, () => { mtKeys[k] = false; }));
+      };
+      bindPad('mt-pad-up','w'); bindPad('mt-pad-down','s'); bindPad('mt-pad-left','a'); bindPad('mt-pad-right','d');
+      bindPad('mt-bpad-up','w'); bindPad('mt-bpad-down','s'); bindPad('mt-bpad-left','a'); bindPad('mt-bpad-right','d');
+
+      mtCanvas.addEventListener('pointerdown', () => {
+        if (mtState.active && mtState.mode === 'battle') fireMechWeapon();
+      });
+
+      window.addEventListener('resize', () => {
+        if (!mtState.active) return;
+        mtCamera.aspect = window.innerWidth / window.innerHeight;
+        mtCamera.updateProjectionMatrix();
+        mtRenderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let mtLast = performance.now();
+      function mtLoop(now) {
+        requestAnimationFrame(mtLoop);
+        const dt = Math.min(0.05, Math.max(0, (now - mtLast) / 1000));
+        mtLast = now;
+        if (!mtState.active) return;
+
+        if (mtKeys['q']) mtState.pYaw += 1.8 * dt;
+        if (mtKeys['e']) mtState.pYaw -= 1.8 * dt;
+
+        const fwd = (mtKeys['w'] || mtKeys['arrowup'] ? 1 : 0) - (mtKeys['s'] || mtKeys['arrowdown'] ? 1 : 0);
+        const turn = (mtKeys['a'] || mtKeys['arrowleft'] ? 1 : 0) - (mtKeys['d'] || mtKeys['arrowright'] ? 1 : 0);
+        if (turn) mtState.pYaw += turn * 2.2 * dt;
+
+        const st = computeMechStats();
+        let spd = Math.max(10, st.spd * 0.65);
+        if (mtState.boostTimer > 0) { mtState.boostTimer -= dt; spd *= 1.85; }
+        if (mtState.boostCd > 0) mtState.boostCd -= dt;
+        if (mtState.fireCd > 0) mtState.fireCd -= dt;
+
+        if (fwd) {
+          mtState.pPos.x += Math.sin(mtState.pYaw) * fwd * spd * dt;
+          mtState.pPos.z += Math.cos(mtState.pYaw) * fwd * spd * dt;
+          mtState.pPos.x = Math.max(-34, Math.min(34, mtState.pPos.x));
+          mtState.pPos.z = Math.max(-34, Math.min(34, mtState.pPos.z));
+        }
+
+        if (mtKeys[' '] && mtState.pGrounded) {
+          mtState.pVelY = 10.5;
+          mtState.pGrounded = false;
+        }
+        mtState.pVelY -= 26 * dt;
+        mtState.pPos.y += mtState.pVelY * dt;
+        if (mtState.pPos.y <= 0) { mtState.pPos.y = 0; mtState.pVelY = 0; mtState.pGrounded = true; }
+
+        mechGroup.position.copy(mtState.pPos);
+        mechGroup.rotation.y = mtState.pYaw;
+
+        if (mtState.mode === 'factory') {
+          mtState.spawnTimer += dt;
+          const interval = Math.max(0.55, 1.65 - mtState.lineLevel * 0.2);
+          if (mtState.spawnTimer >= interval) {
+            mtState.spawnTimer = 0;
+            spawnConveyorPart();
+          }
+
+          for (let i = mtState.conveyorItems.length - 1; i >= 0; i--) {
+            const it = mtState.conveyorItems[i];
+            it.z += (4.5 + mtState.lineLevel * 0.8) * dt;
+            it.mesh.position.z = it.z;
+            it.mesh.rotation.y += 2.2 * dt;
+            if (it.z >= 10.5) {
+              const earned = Math.round(it.part.sell * (1 + (mtState.lineLevel - 1) * 0.25));
+              mtState.coins += earned;
+              mtScene.remove(it.mesh);
+              mtState.conveyorItems.splice(i, 1);
+              updateMTUI();
+            }
+          }
+
+          // Stepping on upgrade pad buys line upgrade when affordable
+          if (Math.hypot(mtState.pPos.x - 5.5, mtState.pPos.z - 4) < 2.6 && mtState.coins >= getLineCost() && mtState.lineLevel < 5) {
+            buyLineUpgrade();
+          }
+        } else if (mtState.mode === 'battle') {
+          mtState.enemies.forEach(en => {
+            const toP = new THREE.Vector3().subVectors(mtState.pPos, en.mesh.position);
+            toP.y = 0;
+            const d = toP.length() || 1;
+            toP.normalize();
+            en.mesh.rotation.y = Math.atan2(toP.x, toP.z);
+            if (d > 6) {
+              en.mesh.position.addScaledVector(toP, (5.5 + mtState.wave * 0.4) * dt);
+            }
+            en.fireCd -= dt;
+            if (en.fireCd <= 0) {
+              en.fireCd = Math.max(0.85, 1.75 - mtState.wave * 0.1);
+              const bMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.26, 8, 8),
+                new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+              );
+              bMesh.position.set(en.mesh.position.x, 1.4, en.mesh.position.z);
+              mtScene.add(bMesh);
+              mtState.bullets.push({
+                mesh: bMesh,
+                vel: toP.clone().multiplyScalar(22),
+                dmg: 8 + mtState.wave * 2,
+                fromPlayer: false,
+                life: 2.2
+              });
+            }
+          });
+
+          for (let i = mtState.bullets.length - 1; i >= 0; i--) {
+            const b = mtState.bullets[i];
+            b.life -= dt;
+            b.mesh.position.addScaledVector(b.vel, dt);
+            let hit = false;
+
+            if (b.fromPlayer) {
+              for (let j = mtState.enemies.length - 1; j >= 0; j--) {
+                const en = mtState.enemies[j];
+                if (b.mesh.position.distanceTo(en.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0))) < 1.5) {
+                  en.hp -= b.dmg;
+                  hit = true;
+                  if (en.hp <= 0) {
+                    mtScene.remove(en.mesh);
+                    mtState.enemies.splice(j, 1);
+                    mtState.coins += 25 + mtState.wave * 10;
+                  }
+                  break;
+                }
+              }
+            } else {
+              if (b.mesh.position.distanceTo(mtState.pPos.clone().add(new THREE.Vector3(0, 1.3, 0))) < 1.35) {
+                hit = true;
+                let rem = b.dmg;
+                if (mtState.pShield > 0) {
+                  const abs = Math.min(mtState.pShield, rem);
+                  mtState.pShield -= abs;
+                  rem -= abs;
+                }
+                mtState.pHp = Math.max(0, mtState.pHp - rem);
+              }
+            }
+
+            if (hit || b.life <= 0) {
+              mtScene.remove(b.mesh);
+              mtState.bullets.splice(i, 1);
+            }
+          }
+
+          updateMTUI();
+
+          if (mtState.pHp <= 0 || mtState.enemies.length === 0) {
+            const wonWave = mtState.enemies.length === 0 && mtState.pHp > 0;
+            const reward = wonWave ? 90 + mtState.wave * 35 : 25;
+            mtState.coins += reward;
+            clearEnemiesAndBullets();
+            const rm = document.getElementById('mt-result-modal');
+            document.getElementById('mt-res-badge').textContent = wonWave ? 'VICTORY' : 'DEFEAT';
+            document.getElementById('mt-res-title').textContent = wonWave ? `WAVE ${mtState.wave} クリア！` : '機体撃破…';
+            document.getElementById('mt-res-desc').textContent = wonWave ? '敵ロボ部隊を撃破しました！' : '工場や組立で強化して再挑戦しよう！';
+            document.getElementById('mt-res-reward').textContent = `+${reward} ¥`;
+            document.getElementById('mt-res-coins').textContent = `${mtState.coins} ¥`;
+            document.getElementById('mt-res-next').textContent = wonWave ? '⚔️ 次のWAVEへ' : '🔄 WAVE 1 から再戦';
+            rm.classList.remove('hidden');
+            rm.classList.add('flex');
+          }
+        }
+
+        const camDist = mtState.mode === 'garage' ? 7.5 : 12.5;
+        const camHeight = mtState.mode === 'garage' ? 4.2 : 8.5;
+        mtCamera.position.set(
+          mtState.pPos.x - Math.sin(mtState.pYaw) * camDist,
+          mtState.pPos.y + camHeight,
+          mtState.pPos.z - Math.cos(mtState.pYaw) * camDist
+        );
+        mtCamera.lookAt(mtState.pPos.x, mtState.pPos.y + 1.6, mtState.pPos.z);
+        mtRenderer.render(mtScene, mtCamera);
+      }
+      requestAnimationFrame(mtLoop);
+    })();
   </script>
 </body>
 </html>
